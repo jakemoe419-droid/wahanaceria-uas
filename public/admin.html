@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Admin - WahanaCeria</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      border-left: 4px solid var(--navy);
+    }
+    .stat-card small { color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 1.65rem; font-weight: 800; color: var(--navy); margin-top: 4px; }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 28px 0 14px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand"><span class="brand-dot"></span> WahanaCeria <small style="font-size:0.75rem; color:var(--primary);">ADMIN</small></a>
+    <div class="nav-links">
+      <a href="/">Beranda</a>
+      <a href="/admin.html"><strong>Dashboard</strong></a>
+      <a href="/trash.html">Tempat Sampah</a>
+      <a href="/petugas.html">Validasi Gerbang</a>
+      <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2 class="section-title">Ringkasan Penjualan &amp; Operasional</h2>
+    <p class="section-sub">Pantau transaksi masuk, pendapatan real-time, dan pengelolaan paket tiket wahana.</p>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <small>Tiket Terjual (Lunas)</small>
+        <div class="stat-val" id="statTerjual">0</div>
+      </div>
+      <div class="stat-card" style="border-left-color: var(--success);">
+        <small>Total Pendapatan</small>
+        <div class="stat-val" id="statPendapatan">Rp0</div>
+      </div>
+      <div class="stat-card" style="border-left-color: var(--accent);">
+        <small>Pengunjung Sudah Masuk</small>
+        <div class="stat-val" id="statMasuk">0</div>
+      </div>
+      <div class="stat-card" style="border-left-color: var(--warning);">
+        <small>Pesanan Menunggu</small>
+        <div class="stat-val" id="statMenunggu">0</div>
+      </div>
+    </div>
+
+    <!-- Kelola Paket Tiket (CRUD + Soft Delete) -->
+    <div class="section-header">
+      <div>
+        <h3 style="color:var(--navy);">Kelola Paket Tiket &amp; Kuota Harian</h3>
+        <small style="color:var(--muted);">Tambah, ubah harga/kuota, atau arsipkan paket tiket ke Tempat Sampah (Soft Delete).</small>
+      </div>
+      <div>
+        <a href="/trash.html" class="btn btn-outline">Tempat Sampah</a>
+        <button class="btn btn-primary" style="margin-left:6px;" onclick="openCreateModal()">+ Tambah Paket Tiket</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Paket</th>
+            <th>Deskripsi</th>
+            <th>Harga</th>
+            <th>Kuota/Hari</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="ticketTableBody">
+          <tr><td colspan="5">Memuat data tiket...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Kelola Pesanan -->
+    <div class="section-header" style="margin-top:40px;">
+      <div>
+        <h3 style="color:var(--navy);">Daftar Pesanan Pengunjung</h3>
+        <small style="color:var(--muted);">Cari berdasarkan kode tiket atau nama pemesan, serta ubah status pembayaran bila diperlukan.</small>
+      </div>
+      <input type="text" id="searchOrder" placeholder="Cari kode WC-... / nama..." oninput="renderOrdersTable()"
+        style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; min-width:240px;">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode Tiket</th>
+            <th>Pemesan</th>
+            <th>Paket &amp; Qty</th>
+            <th>Tgl Kunjungan</th>
+            <th>Total Bayar</th>
+            <th>Validasi Gerbang</th>
+            <th>Status Bayar</th>
+          </tr>
+        </thead>
+        <tbody id="orderTableBody">
+          <tr><td colspan="7">Memuat data pesanan...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Tambah / Edit Tiket -->
+  <div class="modal-overlay" id="ticketModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle" style="color:var(--navy);">Tambah Paket Tiket</h3>
+        <button class="close-btn" onclick="closeTicketModal()">&times;</button>
+      </div>
+      <form id="ticketForm">
+        <input type="hidden" id="editTicketId">
+        <div class="form-group">
+          <label>Nama Paket Tiket</label>
+          <input type="text" id="namaTiket" required placeholder="Contoh: Tiket VIP Weekend">
+        </div>
+        <div class="form-group">
+          <label>Deskripsi Fasilitas</label>
+          <textarea id="deskripsiTiket" rows="3" required placeholder="Jelaskan akses wahana yang didapat..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Harga (Rp)</label>
+          <input type="number" id="hargaTiket" min="0" required placeholder="Contoh: 150000">
+        </div>
+        <div class="form-group">
+          <label>Kuota Harian</label>
+          <input type="number" id="kuotaTiket" min="1" value="100" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Paket Tiket</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2026 WahanaCeria — Panel Pengelola / Admin
+  </footer>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!token || !user || user.role !== 'admin') {
+      alert('Akses ditolak! Halaman ini khusus Admin.');
+      window.location.href = '/login.html';
+    }
+
+    const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+    let ticketsCache = [];
+    let ordersCache = [];
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/';
+    }
+
+    async function loadTickets() {
+      const res = await fetch('/api/tickets');
+      ticketsCache = await res.json();
+      const tbody = document.getElementById('ticketTableBody');
+
+      if (!ticketsCache.length) {
+        tbody.innerHTML = '<tr><td colspan="5">Tidak ada paket tiket aktif.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = ticketsCache.map(t => `
+        <tr>
+          <td><strong>${t.namaTiket}</strong></td>
+          <td>${t.deskripsi}</td>
+          <td>${formatRp(t.harga)}</td>
+          <td>${t.kuotaHarian}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-navy" style="padding:6px 10px; font-size:0.82rem;" onclick="openEditModal('${t._id}')">Edit</button>
+            <button class="btn btn-danger" style="padding:6px 10px; font-size:0.82rem; margin-left:4px;" onclick="softDelete('${t._id}')">Arsipkan</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadDashboardOrders() {
+      const res = await fetch('/api/orders', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message);
+
+      document.getElementById('statTerjual').textContent = data.stats.tiketTerjual;
+      document.getElementById('statPendapatan').textContent = formatRp(data.stats.pendapatan);
+      document.getElementById('statMasuk').textContent = data.stats.sudahMasuk;
+      document.getElementById('statMenunggu').textContent = data.stats.pesananMenunggu;
+
+      ordersCache = data.orders;
+      renderOrdersTable();
+    }
+
+    function renderOrdersTable() {
+      const q = document.getElementById('searchOrder').value.toLowerCase();
+      const filtered = ordersCache.filter(o =>
+        o.kodeTiket.toLowerCase().includes(q) ||
+        o.namaPemesan.toLowerCase().includes(q)
+      );
+
+      const tbody = document.getElementById('orderTableBody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="7">Belum ada pesanan yang cocok.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(o => `
+        <tr>
+          <td><code><strong>${o.kodeTiket}</strong></code></td>
+          <td>${o.namaPemesan}<br><small style="color:var(--muted);">${o.noWhatsapp}</small></td>
+          <td>${o.namaTiketSnapshot} (&times;${o.jumlah})</td>
+          <td>${o.tanggalKunjungan}</td>
+          <td><strong>${formatRp(o.totalBayar)}</strong></td>
+          <td>${o.sudahDigunakan ? '<span class="badge badge-lunas">Sudah Masuk</span>' : '<span class="badge badge-batal">Belum</span>'}</td>
+          <td>
+            <select onchange="updateStatus('${o._id}', this.value)" style="padding:5px 8px; border-radius:6px; border:1px solid #cbd5e1;">
+              <option value="Lunas" ${o.statusPembayaran === 'Lunas' ? 'selected' : ''}>Lunas</option>
+              <option value="Menunggu" ${o.statusPembayaran === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
+              <option value="Dibatalkan" ${o.statusPembayaran === 'Dibatalkan' ? 'selected' : ''}>Dibatalkan</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openCreateModal() {
+      document.getElementById('modalTitle').textContent = 'Tambah Paket Tiket Baru';
+      document.getElementById('editTicketId').value = '';
+      document.getElementById('ticketForm').reset();
+      document.getElementById('kuotaTiket').value = 100;
+      document.getElementById('ticketModal').classList.add('show');
+    }
+
+    function openEditModal(id) {
+      const t = ticketsCache.find(item => item._id === id);
+      if (!t) return;
+      document.getElementById('modalTitle').textContent = 'Edit Paket Tiket';
+      document.getElementById('editTicketId').value = t._id;
+      document.getElementById('namaTiket').value = t.namaTiket;
+      document.getElementById('deskripsiTiket').value = t.deskripsi;
+      document.getElementById('hargaTiket').value = t.harga;
+      document.getElementById('kuotaTiket').value = t.kuotaHarian;
+      document.getElementById('ticketModal').classList.add('show');
+    }
+
+    function closeTicketModal() {
+      document.getElementById('ticketModal').classList.remove('show');
+    }
+
+    document.getElementById('ticketForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editTicketId').value;
+      const payload = {
+        namaTiket: document.getElementById('namaTiket').value.trim(),
+        deskripsi: document.getElementById('deskripsiTiket').value.trim(),
+        harga: Number(document.getElementById('hargaTiket').value),
+        kuotaHarian: Number(document.getElementById('kuotaTiket').value)
+      };
+
+      const url = id ? `/api/tickets/${id}` : '/api/tickets';
+      const method = id ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message);
+
+      closeTicketModal();
+      loadTickets();
+    });
+
+    async function softDelete(id) {
+      if (!confirm('Pindahkan paket tiket ini ke Tempat Sampah (Soft Delete)?')) return;
+      const res = await fetch(`/api/tickets/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadTickets();
+    }
+
+    async function updateStatus(orderId, statusPembayaran) {
+      const res = await fetch(`/api/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ statusPembayaran })
+      });
+      if (res.ok) loadDashboardOrders();
+    }
+
+    loadTickets();
+    loadDashboardOrders();
+  </script>
+</body>
+</html>

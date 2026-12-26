@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WahanaCeria - Tiket Wahana Bermain Online</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand"><span class="brand-dot"></span> WahanaCeria</a>
+    <div class="nav-links" id="navLinks">
+      <a href="#tiket">Paket Tiket</a>
+      <a href="#wahana">Wahana</a>
+      <a href="/login.html" class="btn btn-primary">Masuk / Daftar</a>
+    </div>
+  </nav>
+
+  <!-- Hero + External API Cuaca -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <h1>Beli Tiket Wahana Tanpa Antre</h1>
+        <p>Pilih tanggal kunjungan, bayar online dengan mudah, dan langsung dapatkan E-Tiket berkode QR untuk masuk gerbang lebih cepat.</p>
+        <a href="#tiket" class="btn btn-primary">Pesan Sekarang</a>
+        <a href="#wahana" class="btn btn-outline" style="color:#fff; border-color:#fff; margin-left:8px;">Lihat Wahana</a>
+      </div>
+
+      <div class="weather-widget" id="weatherBox">
+        <small>Info Cuaca Area Taman (Real-Time)</small>
+        <div class="weather-temp">Memuat...</div>
+        <div id="weatherDesc">Mengambil data cuaca...</div>
+        <small id="weatherSource" style="margin-top:6px;"></small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pilihan Paket Tiket (Dari MongoDB) -->
+  <section class="container" id="tiket">
+    <h2 class="section-title">Pilihan Paket Tiket</h2>
+    <p class="section-sub">Tersedia 3 pilihan paket tiket sesuai kebutuhan kunjunganmu. Harga sudah transparan dalam Rupiah (IDR).</p>
+
+    <div class="grid-3" id="ticketList">
+      <p>Memuat daftar tiket...</p>
+    </div>
+
+    <div class="info-box">
+      <h4>Ketentuan Tiket & Kunjungan</h4>
+      <ul>
+        <li><strong>Paket Keluarga</strong> berlaku untuk 4 orang (<strong>2 dewasa & 2 anak</strong>). Jika anggota keluarga lebih dari 4 orang, silakan pesan tiket satuan tambahan secara terpisah.</li>
+        <li><strong>Balita dengan tinggi badan &lt; 85 cm</strong> gratis masuk (wajib didampingi orang tua).</li>
+        <li><strong>Tiket Reguler</strong> mencakup semua wahana dasar; akses wahana ekstrem hanya tersedia pada <strong>Tiket Terusan</strong> (atau bayar terpisah di loket dalam).</li>
+        <li><strong>Harga tiket belum termasuk parkir kendaraan</strong> (tarif parkir dibayar langsung di gerbang parkir sesuai jenis kendaraan).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Informasi Wahana -->
+  <section class="container" id="wahana" style="padding-top: 8px;">
+    <h2 class="section-title">Daftar Wahana Populer</h2>
+    <p class="section-sub">Jam operasional setiap hari pukul 09.00 – 18.00 WIB.</p>
+
+    <div class="grid-3">
+      <div class="card">
+        <div>
+          <span class="badge badge-dasar">Wahana Dasar</span>
+          <h3 style="margin: 10px 0 6px; color: var(--navy);">Bianglala Ceria</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">Nikmati pemandangan seluruh area taman dari ketinggian 35 meter bersama keluarga.</p>
+        </div>
+        <small style="margin-top: 12px; color: #555;">Syarat tinggi: Semua usia (&lt;100 cm didampingi)</small>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge badge-dasar">Wahana Dasar</span>
+          <h3 style="margin: 10px 0 6px; color: var(--navy);">Komidi Putar &amp; Kereta Mini</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">Wahana santai favorit anak-anak dan keluarga dengan rute keliling taman bunga.</p>
+        </div>
+        <small style="margin-top: 12px; color: #555;">Syarat tinggi: Semua usia</small>
+      </div>
+
+      <div class="card">
+        <div>
+          <span class="badge badge-ekstrem">Wahana Ekstrem</span>
+          <h3 style="margin: 10px 0 6px; color: var(--navy);">Halilintar Coaster</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">Roller coaster berkecepatan tinggi dengan dua putaran 360 derajat pemacu adrenalin.</p>
+        </div>
+        <small style="margin-top: 12px; color: #555;">Syarat tinggi: Minimal 125 cm</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Pemesanan & Pembayaran -->
+  <div class="modal-overlay" id="orderModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 style="color: var(--navy);">Pemesanan &amp; Pembayaran</h3>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+
+      <div id="orderAlert" class="alert"></div>
+
+      <form id="orderForm">
+        <input type="hidden" id="selectedTicketId">
+        <div class="form-group">
+          <label>Paket Tiket Dipilih</label>
+          <input type="text" id="selectedTicketName" readonly style="background: #f1f5f9;">
+        </div>
+        <div class="form-group">
+          <label>Tanggal Kunjungan</label>
+          <input type="date" id="tanggalKunjungan" required>
+        </div>
+        <div class="form-group">
+          <label>Jumlah Paket / Tiket</label>
+          <input type="number" id="jumlahTiket" min="1" max="20" value="1" required oninput="updateSummary()">
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap Pemesan</label>
+          <input type="text" id="namaPemesan" required placeholder="Nama sesuai identitas">
+        </div>
+        <div class="form-group">
+          <label>Email (untuk bukti E-Tiket)</label>
+          <input type="email" id="emailPemesan" required placeholder="contoh@email.com">
+        </div>
+        <div class="form-group">
+          <label>No. WhatsApp</label>
+          <input type="tel" id="noWhatsapp" required placeholder="0812xxxxxxxx">
+        </div>
+        <div class="form-group">
+          <label>Metode Pembayaran</label>
+          <select id="metodePembayaran">
+            <option value="QRIS">QRIS (Instan)</option>
+            <option value="Virtual Account">Virtual Account (BCA / BRI / Mandiri)</option>
+            <option value="E-Wallet">E-Wallet (DANA / ShopeePay / GoPay)</option>
+          </select>
+        </div>
+
+        <div class="summary-box">
+          <div class="summary-row">
+            <span id="summaryLabel">Tiket x 1</span>
+            <span id="summarySubtotal">Rp0</span>
+          </div>
+          <div class="summary-row">
+            <span>Biaya Layanan</span>
+            <span>Rp2.500</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>Total Bayar</span>
+            <span id="summaryTotal">Rp0</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Bayar Sekarang &amp; Terbitkan E-Tiket</button>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2026 WahanaCeria — Sistem Penjualan Tiket Wahana Bermain (UAS Pemrograman Web)
+  </footer>
+
+  <script>
+    const formatRp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
+    let selectedPrice = 0;
+
+    function getUser() {
+      try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/';
+    }
+
+    function renderNavbar() {
+      const user = getUser();
+      const nav = document.getElementById('navLinks');
+      if (!user) return;
+
+      let extra = '';
+      if (user.role === 'admin') extra = `<a href="/admin.html">Panel Admin</a>`;
+      if (user.role === 'petugas') extra = `<a href="/petugas.html">Validasi Gerbang</a>`;
+
+      nav.innerHTML = `
+        <a href="#tiket">Paket Tiket</a>
+        <a href="#wahana">Wahana</a>
+        <a href="/tiket-saya.html">Tiket Saya</a>
+        ${extra}
+        <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
+        <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
+      `;
+    }
+
+    async function loadWeather() {
+      try {
+        const res = await fetch('/api/weather');
+        const w = await res.json();
+        document.querySelector('.weather-temp').textContent = `${w.suhu}°C`;
+        document.getElementById('weatherDesc').textContent = `${w.kondisi} • Angin ${w.kecepatanAngin} km/j`;
+        document.getElementById('weatherSource').textContent = `${w.lokasi} (${w.sumber})`;
+      } catch {
+        document.getElementById('weatherDesc').textContent = 'Info cuaca tidak tersedia';
+      }
+    }
+
+    async function loadTickets() {
+      try {
+        const res = await fetch('/api/tickets');
+        const tickets = await res.json();
+        const container = document.getElementById('ticketList');
+
+        if (!tickets.length) {
+          container.innerHTML = '<p>Belum ada paket tiket tersedia.</p>';
+          return;
+        }
+
+        container.innerHTML = tickets.map(t => `
+          <div class="card">
+            <div>
+              <h3 style="color: var(--navy);">${t.namaTiket}</h3>
+              <p style="color: var(--muted); font-size: 0.93rem; margin-top: 6px;">${t.deskripsi}</p>
+              <div class="price">${formatRp(t.harga)}</div>
+              <small style="color: #555;">Kuota harian: ${t.kuotaHarian} paket/hari</small>
+            </div>
+            <button class="btn btn-primary" style="margin-top: 18px; width: 100%;"
+              onclick="openOrderModal('${t._id}', '${t.namaTiket.replace(/'/g, "\\'")}', ${t.harga})">
+              Pilih Tiket
+            </button>
+          </div>
+        `).join('');
+      } catch {
+        document.getElementById('ticketList').innerHTML = '<p>Gagal memuat tiket dari server.</p>';
+      }
+    }
+
+    function openOrderModal(id, nama, harga) {
+      const user = getUser();
+      if (!user || !localStorage.getItem('token')) {
+        alert('Silakan login terlebih dahulu untuk memesan tiket.');
+        window.location.href = '/login.html';
+        return;
+      }
+
+      selectedPrice = harga;
+      document.getElementById('selectedTicketId').value = id;
+      document.getElementById('selectedTicketName').value = `${nama} (${formatRp(harga)})`;
+      document.getElementById('namaPemesan').value = user.nama || '';
+      document.getElementById('jumlahTiket').value = 1;
+
+      const today = new Date().toLocaleDateString('en-CA');
+      const tglInput = document.getElementById('tanggalKunjungan');
+      tglInput.min = today;
+      tglInput.value = today;
+
+      document.getElementById('orderAlert').className = 'alert';
+      updateSummary();
+      document.getElementById('orderModal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('orderModal').classList.remove('show');
+    }
+
+    function updateSummary() {
+      const qty = Math.max(1, Number(document.getElementById('jumlahTiket').value) || 1);
+      const subtotal = selectedPrice * qty;
+      const total = subtotal + 2500;
+      document.getElementById('summaryLabel').textContent = `Subtotal (${qty} tiket)`;
+      document.getElementById('summarySubtotal').textContent = formatRp(subtotal);
+      document.getElementById('summaryTotal').textContent = formatRp(total);
+    }
+
+    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertEl = document.getElementById('orderAlert');
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + localStorage.getItem('token')
+          },
+          body: JSON.stringify({
+            tiketId: document.getElementById('selectedTicketId').value,
+            tanggalKunjungan: document.getElementById('tanggalKunjungan').value,
+            jumlah: document.getElementById('jumlahTiket').value,
+            namaPemesan: document.getElementById('namaPemesan').value.trim(),
+            email: document.getElementById('emailPemesan').value.trim(),
+            noWhatsapp: document.getElementById('noWhatsapp').value.trim(),
+            metodePembayaran: document.getElementById('metodePembayaran').value
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alertEl.textContent = data.message;
+          alertEl.className = 'alert alert-error';
+          return;
+        }
+
+        alert(`Pembayaran Berhasil! Kode E-Tiket kamu: ${data.order.kodeTiket}`);
+        window.location.href = '/tiket-saya.html';
+      } catch {
+        alertEl.textContent = 'Terjadi kesalahan saat memproses pesanan.';
+        alertEl.className = 'alert alert-error';
+      }
+    });
+
+    renderNavbar();
+    loadWeather();
+    loadTickets();
+  </script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Validasi Tiket Gerbang - WahanaCeria</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .scanner-box {
+      max-width: 620px;
+      margin: 0 auto 32px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+    }
+    .code-input {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1.2rem;
+      font-family: monospace;
+      text-transform: uppercase;
+      border: 2px solid var(--navy);
+      border-radius: 10px;
+      margin: 10px 0 14px;
+    }
+    .result-banner {
+      padding: 18px;
+      border-radius: 10px;
+      margin-top: 18px;
+      display: none;
+    }
+    .result-valid {
+      background: #dcfce7;
+      border: 1.5px solid #16a34a;
+      color: #14532d;
+      display: block;
+    }
+    .result-invalid {
+      background: #fee2e2;
+      border: 1.5px solid #dc2626;
+      color: #7f1d1d;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand"><span class="brand-dot"></span> WahanaCeria <small style="font-size:0.75rem; color:var(--primary);">PETUGAS GERBANG</small></a>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <div class="container">
+    <div class="scanner-box">
+      <h2 style="color:var(--navy); margin-bottom:6px;">Validasi E-Tiket Gerbang Masuk</h2>
+      <p style="color:var(--muted); font-size:0.93rem;">Pindai QR atau masukkan kode tiket pengunjung (format <code>WC-YYYYMMDD-XXXX</code>) untuk verifikasi satu kali pakai.</p>
+
+      <form id="validateForm">
+        <input type="text" id="kodeTiketInput" class="code-input" placeholder="WC-20261226-1234" required autofocus>
+        <button type="submit" class="btn btn-primary" style="width:100%; padding:13px; font-size:1rem;">Validasi Tiket Sekarang</button>
+      </form>
+
+      <div id="resultBanner" class="result-banner"></div>
+    </div>
+
+    <h3 style="color:var(--navy); margin-bottom:12px;">Riwayat Tiket Tervalidasi Hari Ini</h3>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kode Tiket</th>
+            <th>Nama Pemesan</th>
+            <th>Paket &amp; Jumlah</th>
+            <th>Tanggal Kunjungan</th>
+            <th>Waktu Masuk (Validasi)</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="5">Memuat riwayat validasi...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2026 WahanaCeria — Portal Petugas Gerbang Masuk
+  </footer>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!token || !user || !['petugas', 'admin'].includes(user.role)) {
+      alert('Akses ditolak! Halaman ini khusus Petugas Gerbang atau Admin.');
+      window.location.href = '/login.html';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/';
+    }
+
+    document.getElementById('navLinks').innerHTML = `
+      <a href="/">Beranda</a>
+      ${user.role === 'admin' ? '<a href="/admin.html">Dashboard Admin</a>' : ''}
+      <span style="font-size:0.9rem; color:var(--muted);">Petugas: <strong>${user.nama}</strong></span>
+      <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
+    `;
+
+    document.getElementById('validateForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('kodeTiketInput');
+      const banner = document.getElementById('resultBanner');
+
+      try {
+        const res = await fetch('/api/orders/validate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ kodeTiket: input.value.trim() })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.valid) {
+          banner.className = 'result-banner result-valid';
+          banner.innerHTML = `
+            <h3 style="margin-bottom:6px;">&#10004; ${data.message}</h3>
+            <p><strong>Kode:</strong> ${data.order.kodeTiket} | <strong>Pemesan:</strong> ${data.order.namaPemesan}</p>
+            <p><strong>Paket:</strong> ${data.order.namaTiketSnapshot} (&times;${data.order.jumlah} tiket)</p>
+          `;
+          input.value = '';
+          loadHistory();
+        } else {
+          banner.className = 'result-banner result-invalid';
+          banner.innerHTML = `
+            <h3 style="margin-bottom:4px;">&#10006; ${data.message || 'Tiket tidak valid'}</h3>
+            <p>Pastikan kode benar, status Lunas, belum pernah dipakai, dan sesuai tanggal kunjungan hari ini.</p>
+          `;
+        }
+        input.focus();
+      } catch {
+        banner.className = 'result-banner result-invalid';
+        banner.textContent = 'Gagal menghubungi server validasi.';
+      }
+    });
+
+    async function loadHistory() {
+      const tbody = document.getElementById('historyBody');
+      try {
+        const res = await fetch('/api/orders/validated', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const list = await res.json();
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="5">Belum ada tiket yang divalidasi.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(o => `
+          <tr>
+            <td><code><strong>${o.kodeTiket}</strong></code></td>
+            <td>${o.namaPemesan}</td>
+            <td>${o.namaTiketSnapshot} (&times;${o.jumlah})</td>
+            <td>${o.tanggalKunjungan}</td>
+            <td>${new Date(o.waktuValidasi).toLocaleString('id-ID')}</td>
+          </tr>
+        `).join('');
+      } catch {
+        tbody.innerHTML = '<tr><td colspan="5">Gagal memuat riwayat.</td></tr>';
+      }
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>

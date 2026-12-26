@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiket Saya &amp; E-Tiket QR - WahanaCeria</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .ticket-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+    }
+    .ticket-info { flex: 1; min-width: 260px; }
+    .ticket-code {
+      font-family: monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--navy);
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 6px;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+    .qr-box {
+      text-align: center;
+      padding: 14px;
+      border: 1px dashed #94a3b8;
+      border-radius: 10px;
+      background: #f8fafc;
+      min-width: 190px;
+    }
+    .qr-box img {
+      width: 150px;
+      height: 150px;
+      display: block;
+      margin: 0 auto 8px;
+    }
+    @media print {
+      .navbar, .no-print, footer { display: none !important; }
+      .ticket-card { break-inside: avoid; border: 1px solid #000; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand"><span class="brand-dot"></span> WahanaCeria</a>
+    <div class="nav-links" id="navLinks"></div>
+  </nav>
+
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+      <div>
+        <h2 class="section-title">Tiket Saya (E-Tiket QR)</h2>
+        <p class="section-sub" style="margin-bottom:0;">Tunjukkan kode QR di bawah ini kepada petugas di gerbang masuk WahanaCeria.</p>
+      </div>
+      <div class="no-print">
+        <a href="/#tiket" class="btn btn-primary">+ Beli Tiket Lagi</a>
+        <button onclick="window.print()" class="btn btn-outline" style="margin-left:6px;">Cetak / Simpan PDF</button>
+      </div>
+    </div>
+
+    <div id="ordersContainer">
+      <p>Memuat daftar E-Tiket...</p>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2026 WahanaCeria — Sistem Penjualan Tiket Wahana Bermain
+  </footer>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!token || !user) window.location.href = '/login.html';
+
+    const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/';
+    }
+
+    function renderNav() {
+      let extra = '';
+      if (user.role === 'admin') extra = '<a href="/admin.html">Panel Admin</a>';
+      if (user.role === 'petugas') extra = '<a href="/petugas.html">Validasi Gerbang</a>';
+      document.getElementById('navLinks').innerHTML = `
+        <a href="/">Beranda</a>
+        <a href="/tiket-saya.html"><strong>Tiket Saya</strong></a>
+        ${extra}
+        <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
+        <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
+      `;
+    }
+
+    function copyCode(code) {
+      navigator.clipboard.writeText(code);
+      alert('Kode tiket ' + code + ' berhasil disalin!');
+    }
+
+    async function loadMyOrders() {
+      const container = document.getElementById('ordersContainer');
+      try {
+        const res = await fetch('/api/orders/my', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const orders = await res.json();
+        if (!res.ok) {
+          container.innerHTML = `<p style="color:red;">${orders.message}</p>`;
+          return;
+        }
+        if (!orders.length) {
+          container.innerHTML = `
+            <div class="card" style="text-align:center; padding:40px;">
+              <h3 style="color:var(--navy); margin-bottom:8px;">Belum Ada Pesanan Tiket</h3>
+              <p style="color:var(--muted); margin-bottom:16px;">Kamu belum memiliki E-Tiket aktif. Yuk pilih paket tiket sekarang!</p>
+              <div><a href="/#tiket" class="btn btn-primary">Lihat Paket Tiket</a></div>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = orders.map(o => {
+          let statusBadge = '<span class="badge badge-lunas">LUNAS - Belum Digunakan</span>';
+          if (o.sudahDigunakan) {
+            statusBadge = `<span class="badge badge-batal">SUDAH DIGUNAKAN (${new Date(o.waktuValidasi).toLocaleString('id-ID')})</span>`;
+          } else if (o.statusPembayaran === 'Menunggu') {
+            statusBadge = '<span class="badge badge-menunggu">MENUNGGU PEMBAYARAN</span>';
+          } else if (o.statusPembayaran === 'Dibatalkan') {
+            statusBadge = '<span class="badge badge-batal">DIBATALKAN</span>';
+          }
+
+          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(o.kodeTiket)}`;
+
+          return `
+            <div class="ticket-card">
+              <div class="ticket-info">
+                <div class="ticket-code">${o.kodeTiket}</div>
+                <div style="margin-bottom:10px;">${statusBadge}</div>
+                <h3 style="color:var(--navy); margin-bottom:6px;">${o.namaTiketSnapshot} &times; ${o.jumlah}</h3>
+                <p style="font-size:0.93rem; color:#444;"><strong>Tanggal Kunjungan:</strong> ${o.tanggalKunjungan}</p>
+                <p style="font-size:0.93rem; color:#444;"><strong>Nama Pemesan:</strong> ${o.namaPemesan} (${o.noWhatsapp})</p>
+                <p style="font-size:0.93rem; color:#444;"><strong>Metode &amp; Total:</strong> ${o.metodePembayaran} — <strong>${formatRp(o.totalBayar)}</strong></p>
+                <div class="no-print" style="margin-top:12px;">
+                  <button class="btn btn-outline" style="padding:6px 12px; font-size:0.85rem;" onclick="copyCode('${o.kodeTiket}')">Salin Kode Tiket</button>
+                </div>
+              </div>
+              <div class="qr-box">
+                <img src="${qrUrl}" alt="QR ${o.kodeTiket}">
+                <small style="color:var(--muted); display:block;">Pindai di Gerbang Masuk</small>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        container.innerHTML = '<p>Gagal memuat riwayat pesanan.</p>';
+      }
+    }
+
+    renderNav();
+    loadMyOrders();
+  </script>
+</body>
+</html>

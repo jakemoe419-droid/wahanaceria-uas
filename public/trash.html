@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tempat Sampah (Soft Delete) - WahanaCeria</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/" class="brand"><span class="brand-dot"></span> WahanaCeria <small style="font-size:0.75rem; color:var(--primary);">TRASH</small></a>
+    <div class="nav-links">
+      <a href="/admin.html">&larr; Kembali ke Dashboard Admin</a>
+      <a href="/">Beranda</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h2 class="section-title">Tempat Sampah Paket Tiket (Soft Delete)</h2>
+    <p class="section-sub">Paket tiket yang diarsipkan disimpan sementara di sini (<code>isDeleted: true</code>). Kamu dapat memulihkannya kembali atau menghapusnya secara permanen.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Paket</th>
+            <th>Deskripsi</th>
+            <th>Harga</th>
+            <th>Waktu Diarsipkan</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="trashTableBody">
+          <tr><td colspan="5">Memuat data tempat sampah...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    &copy; 2026 WahanaCeria — Manajemen Arsip &amp; Soft Delete
+  </footer>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!token || !user || user.role !== 'admin') {
+      alert('Akses ditolak! Halaman ini khusus Admin.');
+      window.location.href = '/login.html';
+    }
+
+    const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+
+    async function loadTrash() {
+      const tbody = document.getElementById('trashTableBody');
+      try {
+        const res = await fetch('/api/tickets/trash', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const items = await res.json();
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--muted);">Tempat sampah kosong. Tidak ada paket tiket yang diarsipkan.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = items.map(t => `
+          <tr>
+            <td><strong>${t.namaTiket}</strong></td>
+            <td>${t.deskripsi}</td>
+            <td>${formatRp(t.harga)}</td>
+            <td>${t.deletedAt ? new Date(t.deletedAt).toLocaleString('id-ID') : '-'}</td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-success" style="padding:6px 12px; font-size:0.84rem;" onclick="restoreItem('${t._id}')">Pulihkan (Restore)</button>
+              <button class="btn btn-danger" style="padding:6px 12px; font-size:0.84rem; margin-left:6px;" onclick="permanentDelete('${t._id}')">Hapus Permanen</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch {
+        tbody.innerHTML = '<tr><td colspan="5">Gagal memuat tempat sampah.</td></tr>';
+      }
+    }
+
+    async function restoreItem(id) {
+      const res = await fetch(`/api/tickets/${id}/restore`, {
+        method: 'PATCH',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadTrash();
+    }
+
+    async function permanentDelete(id) {
+      if (!confirm('Hapus permanen paket tiket ini dari database MongoDB? Tindakan ini tidak bisa dibatalkan.')) return;
+      const res = await fetch(`/api/tickets/${id}/permanent`, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadTrash();
+    }
+
+    loadTrash();
+  </script>
+</body>
+</html>
