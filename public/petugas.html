@@ -54,17 +54,19 @@
   <div class="container">
     <div class="scanner-box">
       <h2 style="color:var(--navy); margin-bottom:6px;">Validasi E-Tiket Gerbang Masuk</h2>
-      <p style="color:var(--muted); font-size:0.93rem;">Pindai QR atau masukkan kode tiket pengunjung (format <code>WC-YYYYMMDD-XXXX</code>) untuk verifikasi satu kali pakai.</p>
+      <p style="color:var(--muted); font-size:0.93rem;">
+        Arahkan <strong>kamera HP bawaan</strong> ke QR Code pengunjung lalu buka tautannya, atau masukkan kode tiket secara manual di bawah ini.
+      </p>
 
       <form id="validateForm">
-        <input type="text" id="kodeTiketInput" class="code-input" placeholder="WC-20261226-1234" required autofocus>
+        <input type="text" id="kodeTiketInput" class="code-input" placeholder="WC-20261227-1234" required autofocus>
         <button type="submit" class="btn btn-primary" style="width:100%; padding:13px; font-size:1rem;">Validasi Tiket Sekarang</button>
       </form>
 
       <div id="resultBanner" class="result-banner"></div>
     </div>
 
-    <h3 style="color:var(--navy); margin-bottom:12px;">Riwayat Tiket Tervalidasi Hari Ini</h3>
+    <h3 style="color:var(--navy); margin-bottom:12px;">Riwayat Tiket Tervalidasi di Gerbang</h3>
     <div class="table-wrap">
       <table>
         <thead>
@@ -72,8 +74,8 @@
             <th>Kode Tiket</th>
             <th>Nama Pemesan</th>
             <th>Paket &amp; Jumlah</th>
-            <th>Tanggal Kunjungan</th>
-            <th>Waktu Masuk (Validasi)</th>
+            <th>Jadwal Kunjungan</th>
+            <th>Waktu Masuk</th>
           </tr>
         </thead>
         <tbody id="historyBody">
@@ -90,9 +92,22 @@
   <script>
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user') || 'null');
-    if (!token || !user || !['petugas', 'admin'].includes(user.role)) {
-      alert('Akses ditolak! Halaman ini khusus Petugas Gerbang atau Admin.');
-      window.location.href = '/login.html';
+    const currentUrl = window.location.pathname + window.location.search;
+
+    if (!token || !user || user.role !== 'petugas') {
+      alert('Akses khusus Petugas Gerbang! Silakan masuk dengan akun Petugas yang sudah diverifikasi Admin.');
+      window.location.href = '/staff-login.html?redirect=' + encodeURIComponent(currentUrl);
+    }
+
+    function formatTanggalLengkap(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
     }
 
     function logout() {
@@ -103,13 +118,11 @@
 
     document.getElementById('navLinks').innerHTML = `
       <a href="/">Beranda</a>
-      ${user.role === 'admin' ? '<a href="/admin.html">Dashboard Admin</a>' : ''}
       <span style="font-size:0.9rem; color:var(--muted);">Petugas: <strong>${user.nama}</strong></span>
       <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
     `;
 
-    document.getElementById('validateForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
+    async function runValidation(kodeRaw) {
       const input = document.getElementById('kodeTiketInput');
       const banner = document.getElementById('resultBanner');
 
@@ -120,7 +133,7 @@
             'Content-Type': 'application/json',
             'Authorization': 'Bearer ' + token
           },
-          body: JSON.stringify({ kodeTiket: input.value.trim() })
+          body: JSON.stringify({ kodeTiket: kodeRaw })
         });
         const data = await res.json();
 
@@ -130,6 +143,7 @@
             <h3 style="margin-bottom:6px;">&#10004; ${data.message}</h3>
             <p><strong>Kode:</strong> ${data.order.kodeTiket} | <strong>Pemesan:</strong> ${data.order.namaPemesan}</p>
             <p><strong>Paket:</strong> ${data.order.namaTiketSnapshot} (&times;${data.order.jumlah} tiket)</p>
+            <p><strong>Jadwal Kunjungan:</strong> ${formatTanggalLengkap(data.order.tanggalKunjungan)}</p>
           `;
           input.value = '';
           loadHistory();
@@ -137,7 +151,7 @@
           banner.className = 'result-banner result-invalid';
           banner.innerHTML = `
             <h3 style="margin-bottom:4px;">&#10006; ${data.message || 'Tiket tidak valid'}</h3>
-            <p>Pastikan kode benar, status Lunas, belum pernah dipakai, dan sesuai tanggal kunjungan hari ini.</p>
+            <p>Pastikan kode benar, status Lunas, dan tiket belum pernah dipindai sebelumnya.</p>
           `;
         }
         input.focus();
@@ -145,6 +159,11 @@
         banner.className = 'result-banner result-invalid';
         banner.textContent = 'Gagal menghubungi server validasi.';
       }
+    }
+
+    document.getElementById('validateForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runValidation(document.getElementById('kodeTiketInput').value.trim());
     });
 
     async function loadHistory() {
@@ -163,13 +182,22 @@
             <td><code><strong>${o.kodeTiket}</strong></code></td>
             <td>${o.namaPemesan}</td>
             <td>${o.namaTiketSnapshot} (&times;${o.jumlah})</td>
-            <td>${o.tanggalKunjungan}</td>
+            <td>${formatTanggalLengkap(o.tanggalKunjungan)}</td>
             <td>${new Date(o.waktuValidasi).toLocaleString('id-ID')}</td>
           </tr>
         `).join('');
       } catch {
         tbody.innerHTML = '<tr><td colspan="5">Gagal memuat riwayat.</td></tr>';
       }
+    }
+
+    // Jika dibuka dari hasil scan QR kamera HP (?kode=WC-...), langsung validasi otomatis
+    const urlParams = new URLSearchParams(window.location.search);
+    const scannedKode = urlParams.get('kode');
+    if (scannedKode) {
+      document.getElementById('kodeTiketInput').value = scannedKode;
+      runValidation(scannedKode);
+      window.history.replaceState({}, document.title, '/petugas.html');
     }
 
     loadHistory();

@@ -1,13 +1,31 @@
 const express = require('express');
 const router = express.Router();
-const orderCtrl = require('../controllers/orderController');
-const { protect, authorize } = require('../middleware/authMiddleware');
+const {
+  getPaymentConfig,
+  createOrder,
+  confirmPayment,
+  midtransNotification,
+  getMyOrders,
+  cancelOrRefundOrder,
+  getAllOrders,
+  updateOrderStatus,
+  validateTicket,
+  getValidatedHistory
+} = require('../controllers/orderController');
+const { protect, adminOnly, petugasOnly } = require('../middleware/authMiddleware');
 
-router.post('/', protect, orderCtrl.createOrder);
-router.get('/my', protect, orderCtrl.getMyOrders);
-router.get('/', protect, authorize('admin'), orderCtrl.getAllOrders);
-router.patch('/:id/status', protect, authorize('admin'), orderCtrl.updateOrderStatus);
-router.post('/validate', protect, authorize('petugas', 'admin'), orderCtrl.validateTicket);
-router.get('/validated', protect, authorize('petugas', 'admin'), orderCtrl.getValidatedHistory);
+router.get('/payment-config', getPaymentConfig);
+router.post('/midtrans-notification', midtransNotification);
+
+router.post('/', protect, createOrder);
+router.post('/:id/confirm-payment', protect, confirmPayment);
+router.get('/my', protect, getMyOrders);
+router.post('/:id/cancel', protect, cancelOrRefundOrder);
+
+router.get('/', protect, adminOnly, getAllOrders);
+router.patch('/:id/status', protect, adminOnly, updateOrderStatus);
+
+router.post('/validate', protect, petugasOnly, validateTicket);
+router.get('/validated', protect, petugasOnly, getValidatedHistory);
 
 module.exports = router;

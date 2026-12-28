@@ -37,11 +37,11 @@
       border: 1px dashed #94a3b8;
       border-radius: 10px;
       background: #f8fafc;
-      min-width: 190px;
+      min-width: 200px;
     }
     .qr-box img {
-      width: 150px;
-      height: 150px;
+      width: 156px;
+      height: 156px;
       display: block;
       margin: 0 auto 8px;
     }
@@ -61,11 +61,11 @@
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
       <div>
         <h2 class="section-title">Tiket Saya (E-Tiket QR)</h2>
-        <p class="section-sub" style="margin-bottom:0;">Tunjukkan kode QR di bawah ini kepada petugas di gerbang masuk WahanaCeria.</p>
+        <p class="section-sub" style="margin-bottom:0;">Petugas gerbang cukup memindai QR Code ini dengan kamera HP untuk validasi masuk.</p>
       </div>
       <div class="no-print">
         <a href="/#tiket" class="btn btn-primary">+ Beli Tiket Lagi</a>
-        <button onclick="window.print()" class="btn btn-outline" style="margin-left:6px;">Cetak / Simpan PDF</button>
+        <button onclick="window.print()" class="btn btn-outline" style="margin-left:6px;">Cetak / PDF</button>
       </div>
     </div>
 
@@ -75,15 +75,28 @@
   </div>
 
   <footer>
-    &copy; 2026 WahanaCeria — Sistem Penjualan Tiket Wahana Bermain
+    &copy; 2026 WahanaCeria — Sistem Penjualan E-Tiket Wahana Bermain
   </footer>
 
   <script>
     const token = localStorage.getItem('token');
     const user = JSON.parse(localStorage.getItem('user') || 'null');
-    if (!token || !user) window.location.href = '/login.html';
+    if (!token || !user || user.role !== 'pengunjung') {
+      window.location.href = '/login.html';
+    }
 
     const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+
+    function formatTanggalLengkap(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
 
     function logout() {
       localStorage.removeItem('token');
@@ -91,17 +104,62 @@
       window.location.href = '/';
     }
 
-    function renderNav() {
-      let extra = '';
-      if (user.role === 'admin') extra = '<a href="/admin.html">Panel Admin</a>';
-      if (user.role === 'petugas') extra = '<a href="/petugas.html">Validasi Gerbang</a>';
-      document.getElementById('navLinks').innerHTML = `
-        <a href="/">Beranda</a>
-        <a href="/tiket-saya.html"><strong>Tiket Saya</strong></a>
-        ${extra}
-        <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
-        <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
-      `;
+    document.getElementById('navLinks').innerHTML = `
+      <a href="/">Beranda</a>
+      <a href="/tiket-saya.html"><strong>Tiket Saya</strong></a>
+      <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
+      <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
+    `;
+
+    async function initMidtrans() {
+      try {
+        const res = await fetch('/api/orders/payment-config');
+        const cfg = await res.json();
+        if (cfg.isMidtransConfigured && cfg.clientKey) {
+          const s = document.createElement('script');
+          s.src = 'https://app.sandbox.midtrans.com/snap/snap.js';
+          s.setAttribute('data-client-key', cfg.clientKey);
+          document.head.appendChild(s);
+        }
+      } catch (e) {}
+    }
+
+    async function confirmPayment(orderId) {
+      const res = await fetch(`/api/orders/${orderId}/confirm-payment`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadMyOrders();
+    }
+
+    function continuePayment(orderId, snapToken) {
+      if (snapToken && window.snap) {
+        window.snap.pay(snapToken, {
+          onSuccess: () => confirmPayment(orderId),
+          onPending: () => alert('Pembayaran masih menunggu.'),
+          onError: () => alert('Pembayaran gagal.'),
+          onClose: () => loadMyOrders()
+        });
+      } else {
+        confirmPayment(orderId);
+      }
+    }
+
+    async function cancelOrRefund(orderId, isPaid) {
+      const msg = isPaid
+        ? 'Batalkan tiket Lunas ini dan ajukan Refund dana? QR Code akan dinonaktifkan.'
+        : 'Batalkan pesanan yang belum dibayar ini?';
+      if (!confirm(msg)) return;
+
+      const res = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadMyOrders();
     }
 
     function copyCode(code) {
@@ -116,15 +174,11 @@
           headers: { 'Authorization': 'Bearer ' + token }
         });
         const orders = await res.json();
-        if (!res.ok) {
-          container.innerHTML = `<p style="color:red;">${orders.message}</p>`;
-          return;
-        }
         if (!orders.length) {
           container.innerHTML = `
             <div class="card" style="text-align:center; padding:40px;">
               <h3 style="color:var(--navy); margin-bottom:8px;">Belum Ada Pesanan Tiket</h3>
-              <p style="color:var(--muted); margin-bottom:16px;">Kamu belum memiliki E-Tiket aktif. Yuk pilih paket tiket sekarang!</p>
+              <p style="color:var(--muted); margin-bottom:16px;">Yuk pilih paket tiket dan jadwalkan liburanmu!</p>
               <div><a href="/#tiket" class="btn btn-primary">Lihat Paket Tiket</a></div>
             </div>
           `;
@@ -132,43 +186,58 @@
         }
 
         container.innerHTML = orders.map(o => {
-          let statusBadge = '<span class="badge badge-lunas">LUNAS - Belum Digunakan</span>';
+          let statusBadge = '<span class="badge badge-lunas">LUNAS - Siap Dipindai</span>';
           if (o.sudahDigunakan) {
             statusBadge = `<span class="badge badge-batal">SUDAH DIGUNAKAN (${new Date(o.waktuValidasi).toLocaleString('id-ID')})</span>`;
           } else if (o.statusPembayaran === 'Menunggu') {
             statusBadge = '<span class="badge badge-menunggu">MENUNGGU PEMBAYARAN</span>';
           } else if (o.statusPembayaran === 'Dibatalkan') {
             statusBadge = '<span class="badge badge-batal">DIBATALKAN</span>';
+          } else if (o.statusPembayaran === 'Refund') {
+            statusBadge = '<span class="badge badge-batal">REFUND DIPROSES</span>';
           }
 
-          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(o.kodeTiket)}`;
+          // QR berisi URL langsung menuju Portal Petugas agar terbaca kamera HP bawaan
+          const scanUrl = `${window.location.origin}/petugas.html?kode=${encodeURIComponent(o.kodeTiket)}`;
+          const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=${encodeURIComponent(scanUrl)}`;
+
+          let actionButtons = `<button class="btn btn-outline" style="padding:6px 12px; font-size:0.85rem;" onclick="copyCode('${o.kodeTiket}')">Salin Kode</button>`;
+          if (o.statusPembayaran === 'Menunggu') {
+            actionButtons += ` <button class="btn btn-primary" style="padding:6px 12px; font-size:0.85rem;" onclick="continuePayment('${o._id}', '${o.snapToken || ''}')">Bayar Sekarang</button>`;
+            actionButtons += ` <button class="btn btn-danger" style="padding:6px 12px; font-size:0.85rem;" onclick="cancelOrRefund('${o._id}', false)">Batalkan</button>`;
+          } else if (o.statusPembayaran === 'Lunas' && !o.sudahDigunakan) {
+            actionButtons += ` <button class="btn btn-danger" style="padding:6px 12px; font-size:0.85rem;" onclick="cancelOrRefund('${o._id}', true)">Batalkan / Refund</button>`;
+          }
 
           return `
             <div class="ticket-card">
               <div class="ticket-info">
                 <div class="ticket-code">${o.kodeTiket}</div>
                 <div style="margin-bottom:10px;">${statusBadge}</div>
-                <h3 style="color:var(--navy); margin-bottom:6px;">${o.namaTiketSnapshot} &times; ${o.jumlah}</h3>
-                <p style="font-size:0.93rem; color:#444;"><strong>Tanggal Kunjungan:</strong> ${o.tanggalKunjungan}</p>
-                <p style="font-size:0.93rem; color:#444;"><strong>Nama Pemesan:</strong> ${o.namaPemesan} (${o.noWhatsapp})</p>
-                <p style="font-size:0.93rem; color:#444;"><strong>Metode &amp; Total:</strong> ${o.metodePembayaran} — <strong>${formatRp(o.totalBayar)}</strong></p>
-                <div class="no-print" style="margin-top:12px;">
-                  <button class="btn btn-outline" style="padding:6px 12px; font-size:0.85rem;" onclick="copyCode('${o.kodeTiket}')">Salin Kode Tiket</button>
+                <h3 style="color:var(--navy); margin-bottom:6px;">${o.namaTiketSnapshot} &times; ${o.jumlah} Tiket</h3>
+                <p style="font-size:0.95rem; color:#1e293b;"><strong>Jadwal Kunjungan:</strong> ${formatTanggalLengkap(o.tanggalKunjungan)}</p>
+                <p style="font-size:0.92rem; color:#475569;"><strong>Pemesan:</strong> ${o.namaPemesan} (${o.noWhatsapp})</p>
+                <p style="font-size:0.92rem; color:#475569;"><strong>Pembayaran:</strong> ${o.metodePembayaran} &mdash; <strong>${formatRp(o.totalBayar)}</strong></p>
+                <div class="no-print" style="margin-top:12px; display:flex; gap:6px; flex-wrap:wrap;">
+                  ${actionButtons}
                 </div>
               </div>
               <div class="qr-box">
-                <img src="${qrUrl}" alt="QR ${o.kodeTiket}">
-                <small style="color:var(--muted); display:block;">Pindai di Gerbang Masuk</small>
+                ${o.statusPembayaran === 'Lunas'
+                  ? `<img src="${qrImgUrl}" alt="QR ${o.kodeTiket}">
+                     <small style="color:var(--navy); font-weight:600; display:block;">Scan via Kamera HP Petugas</small>`
+                  : `<div style="padding:36px 10px; color:var(--muted); font-size:0.88rem;">QR Code aktif setelah pembayaran <strong>Lunas</strong></div>`
+                }
               </div>
             </div>
           `;
         }).join('');
-      } catch (err) {
+      } catch {
         container.innerHTML = '<p>Gagal memuat riwayat pesanan.</p>';
       }
     }
 
-    renderNav();
+    initMidtrans();
     loadMyOrders();
   </script>
 </body>

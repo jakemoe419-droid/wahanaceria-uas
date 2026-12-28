@@ -3,310 +3,338 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WahanaCeria - Tiket Wahana Bermain Online</title>
+  <title>WahanaCeria - Tiket Resmi Taman Bermain</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <nav class="navbar">
     <a href="/" class="brand"><span class="brand-dot"></span> WahanaCeria</a>
-    <div class="nav-links" id="navLinks">
-      <a href="#tiket">Paket Tiket</a>
-      <a href="#wahana">Wahana</a>
-      <a href="/login.html" class="btn btn-primary">Masuk / Daftar</a>
-    </div>
+    <div class="nav-links" id="navLinks"></div>
   </nav>
 
-  <!-- Hero + External API Cuaca -->
-  <section class="hero">
-    <div class="hero-inner">
-      <div>
-        <h1>Beli Tiket Wahana Tanpa Antre</h1>
-        <p>Pilih tanggal kunjungan, bayar online dengan mudah, dan langsung dapatkan E-Tiket berkode QR untuk masuk gerbang lebih cepat.</p>
-        <a href="#tiket" class="btn btn-primary">Pesan Sekarang</a>
-        <a href="#wahana" class="btn btn-outline" style="color:#fff; border-color:#fff; margin-left:8px;">Lihat Wahana</a>
-      </div>
+  <section class="hero" style="background:linear-gradient(135deg, var(--navy), #1e3a8a); color:#fff; padding:56px 20px; text-align:center;">
+    <div class="container" style="max-width:820px;">
+      <h1 style="font-size:2.2rem; margin-bottom:12px;">Serunya Liburan Tanpa Antre di WahanaCeria!</h1>
+      <p style="opacity:0.92; margin-bottom:24px; font-size:1.05rem;">Booking tiket jauh-jauh hari lintas bulan &amp; tahun, bayar instan via Payment Gateway, dan langsung pindai E-Tiket QR di gerbang masuk.</p>
+      <a href="#tiket" class="btn btn-primary" style="padding:12px 26px; font-size:1rem;">Pilih Paket Tiket</a>
 
-      <div class="weather-widget" id="weatherBox">
-        <small>Info Cuaca Area Taman (Real-Time)</small>
-        <div class="weather-temp">Memuat...</div>
-        <div id="weatherDesc">Mengambil data cuaca...</div>
-        <small id="weatherSource" style="margin-top:6px;"></small>
+      <div id="weatherBox" style="margin-top:26px; display:inline-block; background:rgba(255,255,255,0.14); padding:10px 18px; border-radius:999px; font-size:0.9rem;">
+        Memuat info cuaca area wahana...
       </div>
     </div>
   </section>
 
-  <!-- Pilihan Paket Tiket (Dari MongoDB) -->
-  <section class="container" id="tiket">
-    <h2 class="section-title">Pilihan Paket Tiket</h2>
-    <p class="section-sub">Tersedia 3 pilihan paket tiket sesuai kebutuhan kunjunganmu. Harga sudah transparan dalam Rupiah (IDR).</p>
+  <div class="container" id="tiket" style="padding-top:36px;">
+    <h2 class="section-title">Paket Tiket WahanaCeria</h2>
+    <p class="section-sub">Pilih paket tiket sesuai rencana liburanmu. Mendukung pemesanan jauh-jauh hari hingga tahun depan.</p>
 
-    <div class="grid-3" id="ticketList">
-      <p>Memuat daftar tiket...</p>
+    <div class="grid" id="ticketGrid">
+      <p>Memuat daftar paket tiket...</p>
     </div>
+  </div>
 
-    <div class="info-box">
-      <h4>Ketentuan Tiket & Kunjungan</h4>
-      <ul>
-        <li><strong>Paket Keluarga</strong> berlaku untuk 4 orang (<strong>2 dewasa & 2 anak</strong>). Jika anggota keluarga lebih dari 4 orang, silakan pesan tiket satuan tambahan secara terpisah.</li>
-        <li><strong>Balita dengan tinggi badan &lt; 85 cm</strong> gratis masuk (wajib didampingi orang tua).</li>
-        <li><strong>Tiket Reguler</strong> mencakup semua wahana dasar; akses wahana ekstrem hanya tersedia pada <strong>Tiket Terusan</strong> (atau bayar terpisah di loket dalam).</li>
-        <li><strong>Harga tiket belum termasuk parkir kendaraan</strong> (tarif parkir dibayar langsung di gerbang parkir sesuai jenis kendaraan).</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- Informasi Wahana -->
-  <section class="container" id="wahana" style="padding-top: 8px;">
-    <h2 class="section-title">Daftar Wahana Populer</h2>
-    <p class="section-sub">Jam operasional setiap hari pukul 09.00 – 18.00 WIB.</p>
-
-    <div class="grid-3">
-      <div class="card">
-        <div>
-          <span class="badge badge-dasar">Wahana Dasar</span>
-          <h3 style="margin: 10px 0 6px; color: var(--navy);">Bianglala Ceria</h3>
-          <p style="color: var(--muted); font-size: 0.92rem;">Nikmati pemandangan seluruh area taman dari ketinggian 35 meter bersama keluarga.</p>
-        </div>
-        <small style="margin-top: 12px; color: #555;">Syarat tinggi: Semua usia (&lt;100 cm didampingi)</small>
-      </div>
-
-      <div class="card">
-        <div>
-          <span class="badge badge-dasar">Wahana Dasar</span>
-          <h3 style="margin: 10px 0 6px; color: var(--navy);">Komidi Putar &amp; Kereta Mini</h3>
-          <p style="color: var(--muted); font-size: 0.92rem;">Wahana santai favorit anak-anak dan keluarga dengan rute keliling taman bunga.</p>
-        </div>
-        <small style="margin-top: 12px; color: #555;">Syarat tinggi: Semua usia</small>
-      </div>
-
-      <div class="card">
-        <div>
-          <span class="badge badge-ekstrem">Wahana Ekstrem</span>
-          <h3 style="margin: 10px 0 6px; color: var(--navy);">Halilintar Coaster</h3>
-          <p style="color: var(--muted); font-size: 0.92rem;">Roller coaster berkecepatan tinggi dengan dua putaran 360 derajat pemacu adrenalin.</p>
-        </div>
-        <small style="margin-top: 12px; color: #555;">Syarat tinggi: Minimal 125 cm</small>
-      </div>
-    </div>
-  </section>
-
-  <!-- Modal Pemesanan & Pembayaran -->
-  <div class="modal-overlay" id="orderModal">
+  <!-- Modal Pemesanan Tiket -->
+  <div class="modal-overlay" id="bookingModal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3 style="color: var(--navy);">Pemesanan &amp; Pembayaran</h3>
+        <h3 id="modalTicketName" style="color:var(--navy);">Pesan Tiket</h3>
         <button class="close-btn" onclick="closeModal()">&times;</button>
       </div>
-
-      <div id="orderAlert" class="alert"></div>
-
-      <form id="orderForm">
+      <form id="bookingForm">
         <input type="hidden" id="selectedTicketId">
+        <input type="hidden" id="selectedTicketPrice">
+
         <div class="form-group">
-          <label>Paket Tiket Dipilih</label>
-          <input type="text" id="selectedTicketName" readonly style="background: #f1f5f9;">
+          <label>Pilih Hari, Tanggal, Bulan &amp; Tahun Kunjungan</label>
+          <input type="date" id="tanggalKunjungan" required onchange="updateDatePreview()">
+          <div id="dateFullPreview" style="margin-top:6px; font-size:0.9rem; font-weight:700; color:var(--primary);"></div>
         </div>
+
         <div class="form-group">
-          <label>Tanggal Kunjungan</label>
-          <input type="date" id="tanggalKunjungan" required>
+          <label>Jumlah Tiket</label>
+          <input type="number" id="jumlahTiket" min="1" max="20" value="1" required oninput="updateTotal()">
         </div>
-        <div class="form-group">
-          <label>Jumlah Paket / Tiket</label>
-          <input type="number" id="jumlahTiket" min="1" max="20" value="1" required oninput="updateSummary()">
-        </div>
+
         <div class="form-group">
           <label>Nama Lengkap Pemesan</label>
           <input type="text" id="namaPemesan" required placeholder="Nama sesuai identitas">
         </div>
+
         <div class="form-group">
-          <label>Email (untuk bukti E-Tiket)</label>
-          <input type="email" id="emailPemesan" required placeholder="contoh@email.com">
-        </div>
-        <div class="form-group">
-          <label>No. WhatsApp</label>
+          <label>Nomor WhatsApp Aktif</label>
           <input type="tel" id="noWhatsapp" required placeholder="0812xxxxxxxx">
         </div>
-        <div class="form-group">
-          <label>Metode Pembayaran</label>
-          <select id="metodePembayaran">
-            <option value="QRIS">QRIS (Instan)</option>
-            <option value="Virtual Account">Virtual Account (BCA / BRI / Mandiri)</option>
-            <option value="E-Wallet">E-Wallet (DANA / ShopeePay / GoPay)</option>
-          </select>
-        </div>
 
-        <div class="summary-box">
-          <div class="summary-row">
-            <span id="summaryLabel">Tiket x 1</span>
-            <span id="summarySubtotal">Rp0</span>
+        <div style="background:#f8fafc; padding:12px 14px; border-radius:8px; margin-bottom:16px; border:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; font-size:0.92rem; color:var(--muted);">
+            <span>Metode Pembayaran:</span>
+            <strong>Payment Gateway (QRIS / VA / E-Wallet)</strong>
           </div>
-          <div class="summary-row">
-            <span>Biaya Layanan</span>
-            <span>Rp2.500</span>
-          </div>
-          <div class="summary-row summary-total">
-            <span>Total Bayar</span>
-            <span id="summaryTotal">Rp0</span>
+          <div style="display:flex; justify-content:space-between; font-size:1.1rem; color:var(--navy); margin-top:6px;">
+            <span>Total Pembayaran:</span>
+            <strong id="totalBayarText">Rp0</strong>
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Bayar Sekarang &amp; Terbitkan E-Tiket</button>
+        <button type="submit" id="btnSubmitOrder" class="btn btn-primary" style="width:100%; padding:12px; font-size:1rem;">
+          Lanjut ke Pembayaran
+        </button>
       </form>
     </div>
   </div>
 
+  <!-- Modal Simulasi Payment Gateway (Cadangan jika Midtrans Key belum dipasang) -->
+  <div class="modal-overlay" id="simPayModal">
+    <div class="modal-content" style="max-width:440px; text-align:center;">
+      <div class="modal-header">
+        <h3 style="color:var(--navy);">Payment Gateway Sandbox</h3>
+        <button class="close-btn" onclick="window.location.href='/tiket-saya.html'">&times;</button>
+      </div>
+      <p style="font-size:0.92rem; color:var(--muted); margin-bottom:12px;">
+        Pesanan <strong id="simOrderCode"></strong> berstatus <strong>Menunggu Pembayaran</strong>.
+      </p>
+      <div style="background:#f1f5f9; padding:16px; border-radius:10px; margin-bottom:16px;">
+        <small style="color:var(--muted);">Total Tagihan</small>
+        <div id="simOrderTotal" style="font-size:1.5rem; font-weight:800; color:var(--navy); margin:4px 0;">Rp0</div>
+        <small style="color:#0f766e;">QRIS / Virtual Account / GoPay Sandbox</small>
+      </div>
+      <button id="btnConfirmSimPay" class="btn btn-success" style="width:100%; padding:12px; font-size:1rem; margin-bottom:8px;">
+        Selesaikan Pembayaran Sekarang
+      </button>
+      <a href="/tiket-saya.html" class="btn btn-outline" style="width:100%; display:block;">Bayar Nanti di Tiket Saya</a>
+    </div>
+  </div>
+
   <footer>
-    &copy; 2026 WahanaCeria — Sistem Penjualan Tiket Wahana Bermain (UAS Pemrograman Web)
+    &copy; 2026 WahanaCeria — Sistem Penjualan E-Tiket Wahana Bermain |
+    <a href="/staff-login.html" style="color:var(--navy); font-weight:600;">Portal Staff (Admin &amp; Petugas)</a>
   </footer>
 
   <script>
-    const formatRp = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
-    let selectedPrice = 0;
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
-    function getUser() {
-      try { return JSON.parse(localStorage.getItem('user')); } catch { return null; }
+    function formatTanggalLengkap(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return dt.toLocaleDateString('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
     }
 
     function logout() {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      window.location.href = '/';
+      window.location.reload();
     }
 
-    function renderNavbar() {
-      const user = getUser();
+    function renderNav() {
       const nav = document.getElementById('navLinks');
-      if (!user) return;
+      if (!token || !user) {
+        nav.innerHTML = `
+          <a href="#tiket">Paket Tiket</a>
+          <a href="/staff-login.html" style="color:var(--muted); font-size:0.9rem;">Portal Staff</a>
+          <a href="/login.html" class="btn btn-primary">Masuk / Daftar Pengunjung</a>
+        `;
+        return;
+      }
 
-      let extra = '';
-      if (user.role === 'admin') extra = `<a href="/admin.html">Panel Admin</a>`;
-      if (user.role === 'petugas') extra = `<a href="/petugas.html">Validasi Gerbang</a>`;
+      if (user.role === 'admin') {
+        nav.innerHTML = `
+          <a href="/admin.html" class="btn btn-navy">Dashboard Admin</a>
+          <button class="btn btn-outline" onclick="logout()">Keluar</button>
+        `;
+      } else if (user.role === 'petugas') {
+        nav.innerHTML = `
+          <a href="/petugas.html" class="btn btn-navy">Portal Validasi Gerbang</a>
+          <button class="btn btn-outline" onclick="logout()">Keluar</button>
+        `;
+      } else {
+        nav.innerHTML = `
+          <a href="#tiket">Paket Tiket</a>
+          <a href="/tiket-saya.html"><strong>Tiket Saya</strong></a>
+          <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
+          <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
+        `;
+      }
+    }
 
-      nav.innerHTML = `
-        <a href="#tiket">Paket Tiket</a>
-        <a href="#wahana">Wahana</a>
-        <a href="/tiket-saya.html">Tiket Saya</a>
-        ${extra}
-        <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
-        <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
-      `;
+    // Muat SDK Midtrans Snap secara dinamis jika Client Key sudah diatur
+    async function initMidtrans() {
+      try {
+        const res = await fetch('/api/orders/payment-config');
+        const cfg = await res.json();
+        if (cfg.isMidtransConfigured && cfg.clientKey) {
+          const s = document.createElement('script');
+          s.src = 'https://app.sandbox.midtrans.com/snap/snap.js';
+          s.setAttribute('data-client-key', cfg.clientKey);
+          document.head.appendChild(s);
+        }
+      } catch (e) {}
     }
 
     async function loadWeather() {
       try {
         const res = await fetch('/api/weather');
         const w = await res.json();
-        document.querySelector('.weather-temp').textContent = `${w.suhu}°C`;
-        document.getElementById('weatherDesc').textContent = `${w.kondisi} • Angin ${w.kecepatanAngin} km/j`;
-        document.getElementById('weatherSource').textContent = `${w.lokasi} (${w.sumber})`;
+        document.getElementById('weatherBox').innerHTML =
+          `Cuaca ${w.lokasi}: <strong>${w.kondisi}</strong> &bull; Suhu <strong>${w.suhu}&deg;C</strong> &bull; Angin ${w.kecepatanAngin} km/j`;
       } catch {
-        document.getElementById('weatherDesc').textContent = 'Info cuaca tidak tersedia';
+        document.getElementById('weatherBox').textContent = 'Cuaca Area Taman: Cerah Berawan';
       }
     }
 
     async function loadTickets() {
+      const grid = document.getElementById('ticketGrid');
       try {
         const res = await fetch('/api/tickets');
         const tickets = await res.json();
-        const container = document.getElementById('ticketList');
-
         if (!tickets.length) {
-          container.innerHTML = '<p>Belum ada paket tiket tersedia.</p>';
+          grid.innerHTML = '<p>Belum ada paket tiket tersedia.</p>';
           return;
         }
-
-        container.innerHTML = tickets.map(t => `
-          <div class="card">
+        grid.innerHTML = tickets.map(t => `
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
             <div>
-              <h3 style="color: var(--navy);">${t.namaTiket}</h3>
-              <p style="color: var(--muted); font-size: 0.93rem; margin-top: 6px;">${t.deskripsi}</p>
-              <div class="price">${formatRp(t.harga)}</div>
-              <small style="color: #555;">Kuota harian: ${t.kuotaHarian} paket/hari</small>
+              <h3 style="color:var(--navy); margin-bottom:8px;">${t.namaTiket}</h3>
+              <p style="color:var(--muted); font-size:0.93rem; margin-bottom:16px;">${t.deskripsi}</p>
             </div>
-            <button class="btn btn-primary" style="margin-top: 18px; width: 100%;"
-              onclick="openOrderModal('${t._id}', '${t.namaTiket.replace(/'/g, "\\'")}', ${t.harga})">
-              Pilih Tiket
-            </button>
+            <div>
+              <div style="font-size:1.35rem; font-weight:800; color:var(--primary); margin-bottom:4px;">${formatRp(t.harga)}</div>
+              <small style="color:var(--muted); display:block; margin-bottom:14px;">Kuota harian: ${t.kuotaHarian} tiket/hari</small>
+              <button class="btn btn-primary" style="width:100%;" onclick="openBooking('${t._id}', '${t.namaTiket.replace(/'/g, "\\'")}', ${t.harga})">
+                Pesan Sekarang
+              </button>
+            </div>
           </div>
         `).join('');
       } catch {
-        document.getElementById('ticketList').innerHTML = '<p>Gagal memuat tiket dari server.</p>';
+        grid.innerHTML = '<p>Gagal memuat paket tiket.</p>';
       }
     }
 
-    function openOrderModal(id, nama, harga) {
-      const user = getUser();
-      if (!user || !localStorage.getItem('token')) {
-        alert('Silakan login terlebih dahulu untuk memesan tiket.');
+    function openBooking(id, nama, harga) {
+      if (!token || !user) {
+        alert('Silakan masuk atau daftar akun pengunjung terlebih dahulu untuk memesan tiket.');
         window.location.href = '/login.html';
         return;
       }
+      if (user.role !== 'pengunjung') {
+        alert('Akun Staff (Admin/Petugas) tidak dapat membeli tiket pengunjung. Silakan masuk sebagai Pengunjung.');
+        return;
+      }
 
-      selectedPrice = harga;
       document.getElementById('selectedTicketId').value = id;
-      document.getElementById('selectedTicketName').value = `${nama} (${formatRp(harga)})`;
-      document.getElementById('namaPemesan').value = user.nama || '';
-      document.getElementById('jumlahTiket').value = 1;
+      document.getElementById('selectedTicketPrice').value = harga;
+      document.getElementById('modalTicketName').textContent = 'Pesan: ' + nama;
+      document.getElementById('namaPemesan').value = user.nama;
 
-      const today = new Date().toLocaleDateString('en-CA');
-      const tglInput = document.getElementById('tanggalKunjungan');
-      tglInput.min = today;
-      tglInput.value = today;
+      const today = new Date().toISOString().split('T')[0];
+      const dateInput = document.getElementById('tanggalKunjungan');
+      dateInput.min = today;
+      if (!dateInput.value) dateInput.value = today;
 
-      document.getElementById('orderAlert').className = 'alert';
-      updateSummary();
-      document.getElementById('orderModal').classList.add('show');
+      updateDatePreview();
+      updateTotal();
+      document.getElementById('bookingModal').classList.add('show');
     }
 
     function closeModal() {
-      document.getElementById('orderModal').classList.remove('show');
+      document.getElementById('bookingModal').classList.remove('show');
     }
 
-    function updateSummary() {
-      const qty = Math.max(1, Number(document.getElementById('jumlahTiket').value) || 1);
-      const subtotal = selectedPrice * qty;
-      const total = subtotal + 2500;
-      document.getElementById('summaryLabel').textContent = `Subtotal (${qty} tiket)`;
-      document.getElementById('summarySubtotal').textContent = formatRp(subtotal);
-      document.getElementById('summaryTotal').textContent = formatRp(total);
+    function updateDatePreview() {
+      const val = document.getElementById('tanggalKunjungan').value;
+      document.getElementById('dateFullPreview').textContent = val
+        ? 'Jadwal Kunjungan: ' + formatTanggalLengkap(val)
+        : '';
     }
 
-    document.getElementById('orderForm').addEventListener('submit', async (e) => {
+    function updateTotal() {
+      const harga = Number(document.getElementById('selectedTicketPrice').value || 0);
+      const qty = Number(document.getElementById('jumlahTiket').value || 1);
+      document.getElementById('totalBayarText').textContent = formatRp(harga * qty);
+    }
+
+    async function confirmOrderPayment(orderId) {
+      const res = await fetch(`/api/orders/${orderId}/confirm-payment`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      window.location.href = '/tiket-saya.html';
+    }
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const alertEl = document.getElementById('orderAlert');
+      const btn = document.getElementById('btnSubmitOrder');
+      btn.disabled = true;
+      btn.textContent = 'Memproses Payment Gateway...';
+
       try {
         const res = await fetch('/api/orders', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + localStorage.getItem('token')
+            'Authorization': 'Bearer ' + token
           },
           body: JSON.stringify({
-            tiketId: document.getElementById('selectedTicketId').value,
+            ticketId: document.getElementById('selectedTicketId').value,
+            jumlah: Number(document.getElementById('jumlahTiket').value),
             tanggalKunjungan: document.getElementById('tanggalKunjungan').value,
-            jumlah: document.getElementById('jumlahTiket').value,
             namaPemesan: document.getElementById('namaPemesan').value.trim(),
-            email: document.getElementById('emailPemesan').value.trim(),
-            noWhatsapp: document.getElementById('noWhatsapp').value.trim(),
-            metodePembayaran: document.getElementById('metodePembayaran').value
+            noWhatsapp: document.getElementById('noWhatsapp').value.trim()
           })
         });
         const data = await res.json();
         if (!res.ok) {
-          alertEl.textContent = data.message;
-          alertEl.className = 'alert alert-error';
+          alert(data.message);
+          btn.disabled = false;
+          btn.textContent = 'Lanjut ke Pembayaran';
           return;
         }
 
-        alert(`Pembayaran Berhasil! Kode E-Tiket kamu: ${data.order.kodeTiket}`);
-        window.location.href = '/tiket-saya.html';
-      } catch {
-        alertEl.textContent = 'Terjadi kesalahan saat memproses pesanan.';
-        alertEl.className = 'alert alert-error';
+        closeModal();
+
+        // Jika Midtrans Snap aktif dan token tersedia, buka popup Midtrans
+        if (data.isMidtransConfigured && data.snapToken && window.snap) {
+          window.snap.pay(data.snapToken, {
+            onSuccess: () => confirmOrderPayment(data.order._id),
+            onPending: () => {
+              alert('Transaksi menunggu pembayaran. Kamu bisa menyelesaikannya di menu Tiket Saya.');
+              window.location.href = '/tiket-saya.html';
+            },
+            onError: () => {
+              alert('Terjadi kesalahan pembayaran di Midtrans.');
+              window.location.href = '/tiket-saya.html';
+            },
+            onClose: () => {
+              alert('Jendela pembayaran ditutup. Klik "Bayar Sekarang" di halaman Tiket Saya untuk melanjutkan.');
+              window.location.href = '/tiket-saya.html';
+            }
+          });
+        } else {
+          // Fallback Simulasi Payment Gateway
+          document.getElementById('simOrderCode').textContent = data.order.kodeTiket;
+          document.getElementById('simOrderTotal').textContent = formatRp(data.order.totalBayar);
+          document.getElementById('simPayModal').classList.add('show');
+          document.getElementById('btnConfirmSimPay').onclick = () => confirmOrderPayment(data.order._id);
+        }
+      } catch (err) {
+        alert('Gagal membuat pesanan.');
+        btn.disabled = false;
+        btn.textContent = 'Lanjut ke Pembayaran';
       }
     });
 
-    renderNavbar();
+    renderNav();
+    initMidtrans();
     loadWeather();
     loadTickets();
   </script>

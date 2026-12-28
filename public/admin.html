@@ -8,7 +8,7 @@
   <style>
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 16px;
       margin-bottom: 32px;
     }
@@ -20,14 +20,14 @@
       border-left: 4px solid var(--navy);
     }
     .stat-card small { color: var(--muted); font-weight: 600; }
-    .stat-val { font-size: 1.65rem; font-weight: 800; color: var(--navy); margin-top: 4px; }
+    .stat-val { font-size: 1.6rem; font-weight: 800; color: var(--navy); margin-top: 4px; }
     .section-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin: 28px 0 14px;
+      margin: 32px 0 14px;
     }
   </style>
 </head>
@@ -38,14 +38,13 @@
       <a href="/">Beranda</a>
       <a href="/admin.html"><strong>Dashboard</strong></a>
       <a href="/trash.html">Tempat Sampah</a>
-      <a href="/petugas.html">Validasi Gerbang</a>
       <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
     </div>
   </nav>
 
   <div class="container">
-    <h2 class="section-title">Ringkasan Penjualan &amp; Operasional</h2>
-    <p class="section-sub">Pantau transaksi masuk, pendapatan real-time, dan pengelolaan paket tiket wahana.</p>
+    <h2 class="section-title">Dashboard Pengelola (Admin)</h2>
+    <p class="section-sub">Kelola verifikasi Petugas Gerbang, paket tiket wahana, kuota harian, dan laporan transaksi.</p>
 
     <div class="stats-grid">
       <div class="stat-card">
@@ -53,7 +52,7 @@
         <div class="stat-val" id="statTerjual">0</div>
       </div>
       <div class="stat-card" style="border-left-color: var(--success);">
-        <small>Total Pendapatan</small>
+        <small>Total Pendapatan Bersih</small>
         <div class="stat-val" id="statPendapatan">Rp0</div>
       </div>
       <div class="stat-card" style="border-left-color: var(--accent);">
@@ -61,16 +60,42 @@
         <div class="stat-val" id="statMasuk">0</div>
       </div>
       <div class="stat-card" style="border-left-color: var(--warning);">
-        <small>Pesanan Menunggu</small>
-        <div class="stat-val" id="statMenunggu">0</div>
+        <small>Menunggu / Refund</small>
+        <div class="stat-val" id="statPendingRefund">0 / 0</div>
       </div>
     </div>
 
-    <!-- Kelola Paket Tiket (CRUD + Soft Delete) -->
+    <!-- 1. Kelola & Verifikasi Staff (Admin & Petugas Gerbang) -->
+    <div class="section-header">
+      <div>
+        <h3 style="color:var(--navy);">Kelola &amp; Verifikasi Staff (Petugas Gerbang &amp; Admin)</h3>
+        <small style="color:var(--muted);">Setujui pendaftaran Petugas Gerbang baru atau tambahkan akun Admin/Petugas secara langsung.</small>
+      </div>
+      <button class="btn btn-navy" onclick="openStaffModal()">+ Tambah Staff Baru</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama Staff</th>
+            <th>Email</th>
+            <th>Peran</th>
+            <th>Status Verifikasi</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="staffTableBody">
+          <tr><td colspan="5">Memuat daftar staff...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. Kelola Paket Tiket (CRUD + Soft Delete) -->
     <div class="section-header">
       <div>
         <h3 style="color:var(--navy);">Kelola Paket Tiket &amp; Kuota Harian</h3>
-        <small style="color:var(--muted);">Tambah, ubah harga/kuota, atau arsipkan paket tiket ke Tempat Sampah (Soft Delete).</small>
+        <small style="color:var(--muted);">Tambah, ubah harga/kuota, atau arsipkan paket tiket ke Tempat Sampah.</small>
       </div>
       <div>
         <a href="/trash.html" class="btn btn-outline">Tempat Sampah</a>
@@ -95,14 +120,23 @@
       </table>
     </div>
 
-    <!-- Kelola Pesanan -->
-    <div class="section-header" style="margin-top:40px;">
+    <!-- 3. Kelola Pesanan -->
+    <div class="section-header">
       <div>
-        <h3 style="color:var(--navy);">Daftar Pesanan Pengunjung</h3>
-        <small style="color:var(--muted);">Cari berdasarkan kode tiket atau nama pemesan, serta ubah status pembayaran bila diperlukan.</small>
+        <h3 style="color:var(--navy);">Daftar Transaksi &amp; Pesanan Pengunjung</h3>
+        <small style="color:var(--muted);">Pantau jadwal kunjungan lintas tahun dan status pembayaran.</small>
       </div>
-      <input type="text" id="searchOrder" placeholder="Cari kode WC-... / nama..." oninput="renderOrdersTable()"
-        style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; min-width:240px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <select id="filterStatus" onchange="renderOrdersTable()" style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px;">
+          <option value="ALL">Semua Status</option>
+          <option value="Lunas">Lunas</option>
+          <option value="Menunggu">Menunggu</option>
+          <option value="Refund">Refund</option>
+          <option value="Dibatalkan">Dibatalkan</option>
+        </select>
+        <input type="text" id="searchOrder" placeholder="Cari kode WC-... / nama..." oninput="renderOrdersTable()"
+          style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:8px; min-width:220px;">
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -112,9 +146,9 @@
             <th>Kode Tiket</th>
             <th>Pemesan</th>
             <th>Paket &amp; Qty</th>
-            <th>Tgl Kunjungan</th>
+            <th>Jadwal Kunjungan</th>
             <th>Total Bayar</th>
-            <th>Validasi Gerbang</th>
+            <th>Gerbang</th>
             <th>Status Bayar</th>
           </tr>
         </thead>
@@ -136,21 +170,53 @@
         <input type="hidden" id="editTicketId">
         <div class="form-group">
           <label>Nama Paket Tiket</label>
-          <input type="text" id="namaTiket" required placeholder="Contoh: Tiket VIP Weekend">
+          <input type="text" id="namaTiket" required placeholder="Contoh: Tiket Liburan Akhir Tahun">
         </div>
         <div class="form-group">
           <label>Deskripsi Fasilitas</label>
-          <textarea id="deskripsiTiket" rows="3" required placeholder="Jelaskan akses wahana yang didapat..."></textarea>
+          <textarea id="deskripsiTiket" rows="3" required></textarea>
         </div>
         <div class="form-group">
           <label>Harga (Rp)</label>
-          <input type="number" id="hargaTiket" min="0" required placeholder="Contoh: 150000">
+          <input type="number" id="hargaTiket" min="0" required>
         </div>
         <div class="form-group">
           <label>Kuota Harian</label>
           <input type="number" id="kuotaTiket" min="1" value="100" required>
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Paket Tiket</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Staff Baru oleh Admin -->
+  <div class="modal-overlay" id="staffModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 style="color:var(--navy);">Tambah Akun Staff Baru</h3>
+        <button class="close-btn" onclick="closeStaffModal()">&times;</button>
+      </div>
+      <form id="addStaffForm">
+        <div class="form-group">
+          <label>Nama Lengkap</label>
+          <input type="text" id="newStaffNama" required placeholder="Nama petugas / admin">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="newStaffEmail" required placeholder="staff@wahanaceria.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="newStaffPass" minlength="6" required placeholder="Minimal 6 karakter">
+        </div>
+        <div class="form-group">
+          <label>Jabatan / Role</label>
+          <select id="newStaffRole">
+            <option value="petugas">Petugas Gerbang (Validasi QR)</option>
+            <option value="admin">Admin / Pengelola</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-navy" style="width:100%;">Buat Akun Staff (Langsung Aktif)</button>
       </form>
     </div>
   </div>
@@ -164,12 +230,23 @@
     const user = JSON.parse(localStorage.getItem('user') || 'null');
     if (!token || !user || user.role !== 'admin') {
       alert('Akses ditolak! Halaman ini khusus Admin.');
-      window.location.href = '/login.html';
+      window.location.href = '/staff-login.html';
     }
 
     const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
     let ticketsCache = [];
     let ordersCache = [];
+
+    function formatTanggalLengkap(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('id-ID', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
 
     function logout() {
       localStorage.removeItem('token');
@@ -177,11 +254,95 @@
       window.location.href = '/';
     }
 
+    // --- KELOLA STAFF ---
+    async function loadStaff() {
+      const res = await fetch('/api/auth/staff', {
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const list = await res.json();
+      const tbody = document.getElementById('staffTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5">Belum ada data staff.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(s => `
+        <tr>
+          <td><strong>${s.nama}</strong></td>
+          <td>${s.email}</td>
+          <td><span class="badge ${s.role === 'admin' ? 'badge-menunggu' : 'badge-lunas'}">${s.role.toUpperCase()}</span></td>
+          <td>${s.isApproved
+            ? '<span class="badge badge-lunas">Terverifikasi (Aktif)</span>'
+            : '<span class="badge badge-batal">Menunggu Verifikasi</span>'}
+          </td>
+          <td style="white-space:nowrap;">
+            ${!s.isApproved
+              ? `<button class="btn btn-success" style="padding:5px 10px; font-size:0.82rem;" onclick="approveStaff('${s._id}')">Verifikasi &amp; Aktifkan</button>`
+              : ''}
+            ${s._id !== user.id
+              ? `<button class="btn btn-danger" style="padding:5px 10px; font-size:0.82rem; margin-left:4px;" onclick="deleteStaff('${s._id}')">Hapus</button>`
+              : '<small style="color:var(--muted);">Akun Anda</small>'}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function approveStaff(id) {
+      const res = await fetch(`/api/auth/staff/${id}/approve`, {
+        method: 'PATCH',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadStaff();
+    }
+
+    async function deleteStaff(id) {
+      if (!confirm('Hapus akun staff ini?')) return;
+      const res = await fetch(`/api/auth/staff/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      loadStaff();
+    }
+
+    function openStaffModal() {
+      document.getElementById('addStaffForm').reset();
+      document.getElementById('staffModal').classList.add('show');
+    }
+    function closeStaffModal() {
+      document.getElementById('staffModal').classList.remove('show');
+    }
+
+    document.getElementById('addStaffForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch('/api/auth/staff/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({
+          nama: document.getElementById('newStaffNama').value.trim(),
+          email: document.getElementById('newStaffEmail').value.trim(),
+          password: document.getElementById('newStaffPass').value,
+          role: document.getElementById('newStaffRole').value
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) return alert(data.message);
+      alert(data.message);
+      closeStaffModal();
+      loadStaff();
+    });
+
+    // --- KELOLA TIKET ---
     async function loadTickets() {
       const res = await fetch('/api/tickets');
       ticketsCache = await res.json();
       const tbody = document.getElementById('ticketTableBody');
-
       if (!ticketsCache.length) {
         tbody.innerHTML = '<tr><td colspan="5">Tidak ada paket tiket aktif.</td></tr>';
         return;
@@ -201,6 +362,7 @@
       `).join('');
     }
 
+    // --- KELOLA PESANAN ---
     async function loadDashboardOrders() {
       const res = await fetch('/api/orders', {
         headers: { 'Authorization': 'Bearer ' + token }
@@ -211,7 +373,7 @@
       document.getElementById('statTerjual').textContent = data.stats.tiketTerjual;
       document.getElementById('statPendapatan').textContent = formatRp(data.stats.pendapatan);
       document.getElementById('statMasuk').textContent = data.stats.sudahMasuk;
-      document.getElementById('statMenunggu').textContent = data.stats.pesananMenunggu;
+      document.getElementById('statPendingRefund').textContent = `${data.stats.pesananMenunggu} / ${data.stats.totalRefund}`;
 
       ordersCache = data.orders;
       renderOrdersTable();
@@ -219,10 +381,13 @@
 
     function renderOrdersTable() {
       const q = document.getElementById('searchOrder').value.toLowerCase();
-      const filtered = ordersCache.filter(o =>
-        o.kodeTiket.toLowerCase().includes(q) ||
-        o.namaPemesan.toLowerCase().includes(q)
-      );
+      const statusFilter = document.getElementById('filterStatus').value;
+
+      const filtered = ordersCache.filter(o => {
+        const matchText = o.kodeTiket.toLowerCase().includes(q) || o.namaPemesan.toLowerCase().includes(q);
+        const matchStatus = statusFilter === 'ALL' || o.statusPembayaran === statusFilter;
+        return matchText && matchStatus;
+      });
 
       const tbody = document.getElementById('orderTableBody');
       if (!filtered.length) {
@@ -235,13 +400,14 @@
           <td><code><strong>${o.kodeTiket}</strong></code></td>
           <td>${o.namaPemesan}<br><small style="color:var(--muted);">${o.noWhatsapp}</small></td>
           <td>${o.namaTiketSnapshot} (&times;${o.jumlah})</td>
-          <td>${o.tanggalKunjungan}</td>
-          <td><strong>${formatRp(o.totalBayar)}</strong></td>
+          <td>${formatTanggalLengkap(o.tanggalKunjungan)}</td>
+          <td><strong>${formatRp(o.totalBayar)}</strong><br><small style="color:var(--muted);">${o.metodePembayaran}</small></td>
           <td>${o.sudahDigunakan ? '<span class="badge badge-lunas">Sudah Masuk</span>' : '<span class="badge badge-batal">Belum</span>'}</td>
           <td>
             <select onchange="updateStatus('${o._id}', this.value)" style="padding:5px 8px; border-radius:6px; border:1px solid #cbd5e1;">
               <option value="Lunas" ${o.statusPembayaran === 'Lunas' ? 'selected' : ''}>Lunas</option>
               <option value="Menunggu" ${o.statusPembayaran === 'Menunggu' ? 'selected' : ''}>Menunggu</option>
+              <option value="Refund" ${o.statusPembayaran === 'Refund' ? 'selected' : ''}>Refund</option>
               <option value="Dibatalkan" ${o.statusPembayaran === 'Dibatalkan' ? 'selected' : ''}>Dibatalkan</option>
             </select>
           </td>
@@ -324,6 +490,7 @@
       if (res.ok) loadDashboardOrders();
     }
 
+    loadStaff();
     loadTickets();
     loadDashboardOrders();
   </script>

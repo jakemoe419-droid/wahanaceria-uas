@@ -1,27 +1,17 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
-  nama: {
-    type: String,
-    required: [true, 'Nama lengkap wajib diisi'],
-    trim: true
-  },
-  username: {
-    type: String,
-    required: [true, 'Username wajib diisi'],
-    unique: true,
-    minlength: [3, 'Username minimal 3 karakter'],
-    trim: true
-  },
-  password: {
-    type: String,
-    required: [true, 'Password wajib diisi'],
-    minlength: [6, 'Password minimal 6 karakter']
-  },
+  nama: { type: String, required: true, trim: true },
+  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+  password: { type: String, required: true },
   role: {
     type: String,
-    enum: ['pengunjung', 'admin', 'petugas'],
+    enum: ['pengunjung', 'petugas', 'admin'],
     default: 'pengunjung'
+  },
+  isApproved: {
+    type: Boolean,
+    default: true
   }
 }, { timestamps: true });
 

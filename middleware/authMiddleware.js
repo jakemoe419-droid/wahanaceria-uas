@@ -1,26 +1,39 @@
 const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
-exports.protect = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Akses ditolak. Silakan login terlebih dahulu.' });
-  }
-
-  const token = authHeader.split(' ')[1];
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    return res.status(401).json({ message: 'Token tidak valid atau sudah kedaluwarsa.' });
-  }
-};
-
-exports.authorize = (...roles) => {
-  return (req, res, next) => {
-    if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ message: `Akses ditolak. Khusus peran: ${roles.join(', ')}` });
+const protect = async (req, res, next) => {
+  let token;
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    try {
+      token = req.headers.authorization.split(' ')[1];
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      req.user = await User.findById(decoded.id).select('-password');
+      if (!req.user) {
+        return res.status(401).json({ message: 'Pengguna tidak ditemukan.' });
+      }
+      if (!req.user.isApproved) {
+        return res.status(403).json({ message: 'Akun staff belum diverifikasi oleh Admin.' });
+      }
+      return next();
+    } catch (error) {
+      return res.status(401).json({ message: 'Sesi berakhir atau token tidak valid.' });
     }
-    next();
-  };
+  }
+  return res.status(401).json({ message: 'Akses ditolak, silakan login terlebih dahulu.' });
 };
+
+const adminOnly = (req, res, next) => {
+  if (req.user && req.user.role === 'admin') {
+    return next();
+  }
+  return res.status(403).json({ message: 'Akses khusus Admin / Pengelola.' });
+};
+
+const petugasOnly = (req, res, next) => {
+  if (req.user && req.user.role === 'petugas') {
+    return next();
+  }
+  return res.status(403).json({ message: 'Akses khusus Petugas Gerbang.' });
+};
+
+module.exports = { protect, adminOnly, petugasOnly };
