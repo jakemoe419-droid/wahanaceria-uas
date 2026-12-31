@@ -127,24 +127,13 @@
     const user = JSON.parse(localStorage.getItem('user') || 'null');
     const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
-    const svgFallback = (judul, warnaBg, aksen, emoji) => {
-      const svg = `
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400">
-          <defs>
-            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="${warnaBg}"/>
-              <stop offset="100%" stop-color="${aksen}"/>
-            </linearGradient>
-          </defs>
-          <rect width="800" height="400" fill="url(#g)"/>
-          <circle cx="670" cy="70" r="110" fill="rgba(255,255,255,0.08)"/>
-          <circle cx="120" cy="340" r="140" fill="rgba(255,255,255,0.06)"/>
-          <text x="400" y="175" text-anchor="middle" font-size="88">${emoji}</text>
-          <text x="400" y="265" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="34" font-weight="700">${judul}</text>
-          <text x="400" y="308" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="system-ui, -apple-system, sans-serif" font-size="18">WahanaCeria Official</text>
-        </svg>`;
-      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg.trim());
-    };
+    function svgFallback(judul, warnaBg, aksen, emoji) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${warnaBg}"/><stop offset="100%" stop-color="${aksen}"/></linearGradient></defs><rect width="800" height="400" fill="url(#g)"/><circle cx="670" cy="70" r="110" fill="rgba(255,255,255,0.08)"/><circle cx="120" cy="340" r="140" fill="rgba(255,255,255,0.06)"/><text x="400" y="175" text-anchor="middle" font-size="88">${emoji}</text><text x="400" y="265" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="34" font-weight="700">${judul}</text><text x="400" y="308" text-anchor="middle" fill="rgba(255,255,255,0.85)" font-family="sans-serif" font-size="18">WahanaCeria Official</text></svg>`;
+      const bytes = new TextEncoder().encode(svg);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return 'data:image/svg+xml;base64,' + btoa(bin);
+    }
 
     const daftarWahana = [
       {
@@ -200,29 +189,47 @@
     function renderWahana() {
       const grid = document.getElementById('wahanaGrid');
       if (!grid) return;
-      grid.innerHTML = daftarWahana.map(w => `
-        <div class="card" style="padding:0; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between;">
-          <div>
-            <img
-              src="${w.foto}"
-              alt="${w.nama}"
-              onerror="this.onerror=null; this.src='${w.fallback}';"
-              style="width:100%; height:180px; object-fit:cover; display:block;"
-            >
-            <div style="padding:18px 18px 10px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-                <h3 style="color:var(--navy); margin:0;">${w.nama}</h3>
-                <span style="font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:999px; background:#dcfce7; color:#15803d; white-space:nowrap;">Buka</span>
-              </div>
-              <p style="color:var(--muted); font-size:0.92rem; margin:0;">${w.deskripsi}</p>
-            </div>
+      grid.innerHTML = '';
+
+      daftarWahana.forEach((w, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.cssText = 'padding:0; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between;';
+
+        const img = document.createElement('img');
+        img.alt = w.nama;
+        img.style.cssText = 'width:100%; height:180px; object-fit:cover; display:block;';
+        img.dataset.fallbackIdx = String(idx);
+        img.addEventListener('error', () => {
+          if (img.src !== w.fallback) img.src = w.fallback;
+        }, { once: true });
+        img.src = w.foto;
+
+        const top = document.createElement('div');
+        top.appendChild(img);
+
+        const body = document.createElement('div');
+        body.style.cssText = 'padding:18px 18px 10px;';
+        body.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h3 style="color:var(--navy); margin:0;">${w.nama}</h3>
+            <span style="font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:999px; background:#dcfce7; color:#15803d; white-space:nowrap;">Buka</span>
           </div>
-          <div style="padding:12px 18px 18px; border-top:1px solid var(--border); margin-top:12px; font-size:0.86rem; color:var(--navy); display:flex; flex-direction:column; gap:4px;">
-            <div><strong>Tinggi Badan:</strong> <span style="color:var(--muted);">${w.tinggiBadan}</span></div>
-            <div><strong>Jam Operasional:</strong> <span style="color:var(--muted);">${w.jamOperasional}</span></div>
-          </div>
-        </div>
-      `).join('');
+          <p style="color:var(--muted); font-size:0.92rem; margin:0;">${w.deskripsi}</p>
+        `;
+        top.appendChild(body);
+
+        const footer = document.createElement('div');
+        footer.style.cssText = 'padding:12px 18px 18px; border-top:1px solid var(--border); margin-top:12px; font-size:0.86rem; color:var(--navy); display:flex; flex-direction:column; gap:4px;';
+        footer.innerHTML = `
+          <div><strong>Tinggi Badan:</strong> <span style="color:var(--muted);">${w.tinggiBadan}</span></div>
+          <div><strong>Jam Operasional:</strong> <span style="color:var(--muted);">${w.jamOperasional}</span></div>
+        `;
+
+        card.appendChild(top);
+        card.appendChild(footer);
+        grid.appendChild(card);
+      });
     }
 
     function formatTanggalLengkap(dateStr) {
@@ -268,4 +275,185 @@
       } else {
         nav.innerHTML = `
           <a href="#wahana">Daftar Wahana</a>
-          <a href="#tiket">Paket
+          <a href="#tiket">Paket Tiket</a>
+          <a href="/tiket-saya.html"><strong>Tiket Saya</strong></a>
+          <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
+          <button class="btn btn-outline" style="padding:6px 12px;" onclick="logout()">Keluar</button>
+        `;
+      }
+    }
+
+    async function initMidtrans() {
+      try {
+        const res = await fetch('/api/orders/payment-config');
+        const cfg = await res.json();
+        if (cfg.isMidtransConfigured && cfg.clientKey) {
+          const s = document.createElement('script');
+          s.src = 'https://app.sandbox.midtrans.com/snap/snap.js';
+          s.setAttribute('data-client-key', cfg.clientKey);
+          document.head.appendChild(s);
+        }
+      } catch (e) {}
+    }
+
+    async function loadWeather() {
+      try {
+        const res = await fetch('/api/weather');
+        const w = await res.json();
+        document.getElementById('weatherBox').innerHTML =
+          `Cuaca ${w.lokasi}: <strong>${w.kondisi}</strong> &bull; Suhu <strong>${w.suhu}&deg;C</strong> &bull; Angin ${w.kecepatanAngin} km/j`;
+      } catch {
+        document.getElementById('weatherBox').textContent = 'Cuaca Area Taman: Cerah Berawan';
+      }
+    }
+
+    async function loadTickets() {
+      const grid = document.getElementById('ticketGrid');
+      try {
+        const res = await fetch('/api/tickets');
+        const tickets = await res.json();
+        if (!tickets.length) {
+          grid.innerHTML = '<p>Belum ada paket tiket tersedia.</p>';
+          return;
+        }
+        grid.innerHTML = tickets.map(t => `
+          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3 style="color:var(--navy); margin-bottom:8px;">${t.namaTiket}</h3>
+              <p style="color:var(--muted); font-size:0.93rem; margin-bottom:16px;">${t.deskripsi}</p>
+            </div>
+            <div>
+              <div style="font-size:1.35rem; font-weight:800; color:var(--primary); margin-bottom:4px;">${formatRp(t.harga)}</div>
+              <small style="color:var(--muted); display:block; margin-bottom:14px;">Kuota harian: ${t.kuotaHarian} tiket/hari</small>
+              <button class="btn btn-primary" style="width:100%;" onclick="openBooking('${t._id}', '${t.namaTiket.replace(/'/g, "\\'")}', ${t.harga})">
+                Pesan Sekarang
+              </button>
+            </div>
+          </div>
+        `).join('');
+      } catch {
+        grid.innerHTML = '<p>Gagal memuat paket tiket.</p>';
+      }
+    }
+
+    function openBooking(id, nama, harga) {
+      if (!token || !user) {
+        alert('Silakan masuk atau daftar akun pengunjung terlebih dahulu untuk memesan tiket.');
+        window.location.href = '/login.html';
+        return;
+      }
+      if (user.role !== 'pengunjung') {
+        alert('Akun Staff (Admin/Petugas) tidak dapat membeli tiket pengunjung. Silakan masuk sebagai Pengunjung.');
+        return;
+      }
+
+      document.getElementById('selectedTicketId').value = id;
+      document.getElementById('selectedTicketPrice').value = harga;
+      document.getElementById('modalTicketName').textContent = 'Pesan: ' + nama;
+      document.getElementById('namaPemesan').value = user.nama;
+
+      const today = new Date().toISOString().split('T')[0];
+      const dateInput = document.getElementById('tanggalKunjungan');
+      dateInput.min = today;
+      if (!dateInput.value) dateInput.value = today;
+
+      updateDatePreview();
+      updateTotal();
+      document.getElementById('bookingModal').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('bookingModal').classList.remove('show');
+    }
+
+    function updateDatePreview() {
+      const val = document.getElementById('tanggalKunjungan').value;
+      document.getElementById('dateFullPreview').textContent = val
+        ? 'Jadwal Kunjungan: ' + formatTanggalLengkap(val)
+        : '';
+    }
+
+    function updateTotal() {
+      const harga = Number(document.getElementById('selectedTicketPrice').value || 0);
+      const qty = Number(document.getElementById('jumlahTiket').value || 1);
+      document.getElementById('totalBayarText').textContent = formatRp(harga * qty);
+    }
+
+    async function confirmOrderPayment(orderId) {
+      const res = await fetch(`/api/orders/${orderId}/confirm-payment`, {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+      const data = await res.json();
+      alert(data.message);
+      window.location.href = '/tiket-saya.html';
+    }
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitOrder');
+      btn.disabled = true;
+      btn.textContent = 'Memproses Payment Gateway...';
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({
+            ticketId: document.getElementById('selectedTicketId').value,
+            jumlah: Number(document.getElementById('jumlahTiket').value),
+            tanggalKunjungan: document.getElementById('tanggalKunjungan').value,
+            namaPemesan: document.getElementById('namaPemesan').value.trim(),
+            noWhatsapp: document.getElementById('noWhatsapp').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.message);
+          btn.disabled = false;
+          btn.textContent = 'Lanjut ke Pembayaran';
+          return;
+        }
+
+        closeModal();
+
+        if (data.isMidtransConfigured && data.snapToken && window.snap) {
+          window.snap.pay(data.snapToken, {
+            onSuccess: () => confirmOrderPayment(data.order._id),
+            onPending: () => {
+              alert('Transaksi menunggu pembayaran. Kamu bisa menyelesaikannya di menu Tiket Saya.');
+              window.location.href = '/tiket-saya.html';
+            },
+            onError: () => {
+              alert('Terjadi kesalahan pembayaran di Midtrans.');
+              window.location.href = '/tiket-saya.html';
+            },
+            onClose: () => {
+              alert('Jendela pembayaran ditutup. Klik "Bayar Sekarang" di halaman Tiket Saya untuk melanjutkan.');
+              window.location.href = '/tiket-saya.html';
+            }
+          });
+        } else {
+          document.getElementById('simOrderCode').textContent = data.order.kodeTiket;
+          document.getElementById('simOrderTotal').textContent = formatRp(data.order.totalBayar);
+          document.getElementById('simPayModal').classList.add('show');
+          document.getElementById('btnConfirmSimPay').onclick = () => confirmOrderPayment(data.order._id);
+        }
+      } catch (err) {
+        alert('Gagal membuat pesanan.');
+        btn.disabled = false;
+        btn.textContent = 'Lanjut ke Pembayaran';
+      }
+    });
+
+    renderNav();
+    renderWahana();
+    initMidtrans();
+    loadWeather();
+    loadTickets();
+  </script>
+</body>
+</html>
