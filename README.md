@@ -18,3 +18,10 @@
 - *Backend:* Node.js, Express.js
 - *Database:* MongoDB Atlas
 - *Payment & Hosting:* Midtrans Snap API & Vercel
+
+## Cara Pakai Aplikasi (Pengunjung)
+1. Buka aplikasi di: https://wahanaceria-uas.vercel.app
+2. Lihat daftar wahana di halaman katalog untuk cek deskripsi, syarat tinggi badan, dan jam operasional.
+3. Pilih tiket dan jadwal kunjungan yang tersedia sesuai kuota harian.
+4. Lakukan pembayaran melalui Midtrans Sandbox (bisa menggunakan QRIS, Virtual Account, atau E-Wallet).
+5. Setelah pembayaran berhasil, simpan E-Tiket QR yang muncul untuk ditunjukkan ke petugas saat masuk gerbang.
