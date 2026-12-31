@@ -27,7 +27,13 @@ exports.createOrder = async (req, res) => {
     if (!ticketId || !qty || qty < 1 || !tanggalKunjungan || !namaPemesan || !noWhatsapp) {
       return res.status(400).json({ message: 'Lengkapi seluruh data pemesanan tiket.' });
     }
+if (!/^[A-Za-zÀ-ÿ\s'.-]+$/.test(namaPemesan.trim())) {
+      return res.status(400).json({ message: 'Nama pemesan tidak valid, hanya boleh berisi huruf dan spasi.' });
+    }
 
+    if (!/^(\+62|62|0)8[1-9][0-9]{7,11}$/.test(noWhatsapp.trim())) {
+      return res.status(400).json({ message: 'Nomor WhatsApp tidak valid.' });
+    }
     const ticket = await Ticket.findOne({ _id: ticketId, isDeleted: false });
     if (!ticket) {
       return res.status(404).json({ message: 'Paket tiket tidak ditemukan atau sudah tidak tersedia.' });
