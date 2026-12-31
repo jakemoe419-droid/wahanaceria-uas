@@ -416,6 +416,23 @@
       btn.textContent = 'Memproses Payment Gateway...';
 
       try {
+        const namaPemesanVal = document.getElementById('namaPemesan').value.trim();
+        const noWhatsappVal = document.getElementById('noWhatsapp').value.trim();
+
+        if (!/^[A-Za-zÀ-ÿ\s'.-]+$/.test(namaPemesanVal)) {
+          alert('Nama pemesan tidak valid! Gunakan huruf saja tanpa angka.');
+          btn.disabled = false;
+          btn.textContent = 'Lanjut ke Pembayaran';
+          return;
+        }
+
+        if (!/^(\+62|62|0)8[1-9][0-9]{7,11}$/.test(noWhatsappVal)) {
+          alert('Nomor WhatsApp tidak valid! Awali dengan 08 atau 62.');
+          btn.disabled = false;
+          btn.textContent = 'Lanjut ke Pembayaran';
+          return;
+        }
+
         const res = await fetch('/api/orders', {
           method: 'POST',
           headers: {
