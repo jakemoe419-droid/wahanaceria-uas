@@ -13,7 +13,9 @@ exports.registerPengunjung = async (req, res) => {
     if (!nama || !email || !password) {
       return res.status(400).json({ message: 'Nama, email, dan password wajib diisi.' });
     }
-
+if (!/^[A-Za-zÀ-ÿ\s'.-]+$/.test(nama.trim())) {
+      return res.status(400).json({ message: 'Nama lengkap hanya boleh berisi huruf dan spasi, tidak boleh angka.' });
+    }
     const exists = await User.findOne({ email: email.toLowerCase() });
     if (exists) {
       return res.status(400).json({ message: 'Email sudah terdaftar.' });
@@ -74,7 +76,9 @@ exports.registerStaff = async (req, res) => {
     if (!['petugas', 'admin'].includes(role)) {
       return res.status(400).json({ message: 'Peran staff tidak valid.' });
     }
-
+if (!/^[A-Za-zÀ-ÿ\s'.-]+$/.test(nama.trim())) {
+      return res.status(400).json({ message: 'Nama lengkap hanya boleh berisi huruf dan spasi, tidak boleh angka.' });
+    }
     const exists = await User.findOne({ email: email.toLowerCase() });
     if (exists) {
       return res.status(400).json({ message: 'Email sudah digunakan.' });
