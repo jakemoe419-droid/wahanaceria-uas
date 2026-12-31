@@ -68,14 +68,28 @@
         </div>
 
         <div class="form-group">
-          <label>Nama Lengkap Pemesan</label>
-          <input type="text" id="namaPemesan" required placeholder="Nama sesuai identitas">
-        </div>
+  <label>Nama Lengkap Pemesan</label>
+  <input
+    type="text"
+    id="namaPemesan"
+    required
+    minlength="3"
+    pattern="^[A-Za-zÀ-ÿ\s'.-]+$"
+    title="Nama hanya boleh berisi huruf dan spasi (tidak boleh angka)."
+    placeholder="Nama sesuai identitas">
+</div>
 
-        <div class="form-group">
-          <label>Nomor WhatsApp Aktif</label>
-          <input type="tel" id="noWhatsapp" required placeholder="0812xxxxxxxx">
-        </div>
+<div class="form-group">
+  <label>Nomor WhatsApp Aktif</label>
+  <input
+    type="tel"
+    id="noWhatsapp"
+    required
+    pattern="^(\+62|62|0)8[1-9][0-9]{7,11}$"
+    title="Masukkan nomor WhatsApp yang valid (contoh: 0812xxxxxxxx)."
+    placeholder="0812xxxxxxxx">
+</div>
+
 
         <div style="background:#f8fafc; padding:12px 14px; border-radius:8px; margin-bottom:16px; border:1px solid var(--border);">
           <div style="display:flex; justify-content:space-between; font-size:0.92rem; color:var(--muted);">
