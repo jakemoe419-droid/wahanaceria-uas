@@ -72,11 +72,18 @@
       <form id="registerForm" style="display:none;">
         <div class="form-group">
           <label>Nama Lengkap</label>
-          <input type="text" id="regNama" required placeholder="Contoh: Budi Santoso">
+          <input
+            type="text"
+            id="regNama"
+            required
+            minlength="3"
+            pattern="^[A-Za-zÀ-ÿ\s'.-]+$"
+            title="Nama lengkap hanya boleh berisi huruf dan spasi (tidak boleh angka)."
+            placeholder="Contoh: Budi Santoso">
         </div>
         <div class="form-group">
           <label>Email</label>
-          <input type="email" id="regEmail" required placeholder="nama@email.com">
+          <input type="email" id="regEmail" required placeholder="nama123@email.com">
         </div>
         <div class="form-group">
           <label>Password</label>
@@ -119,14 +126,19 @@
 
     document.getElementById('registerForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const nama = document.getElementById('regNama').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+
+      if (!/^[A-Za-zÀ-ÿ\s'.-]+$/.test(nama)) {
+        alert('Nama lengkap hanya boleh berisi huruf dan spasi (tidak boleh angka).');
+        return;
+      }
+
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nama: document.getElementById('regNama').value.trim(),
-          email: document.getElementById('regEmail').value.trim(),
-          password: document.getElementById('regPassword').value
-        })
+        body: JSON.stringify({ nama, email, password })
       });
       const data = await res.json();
       if (!res.ok) return alert(data.message);
