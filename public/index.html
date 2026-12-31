@@ -17,7 +17,10 @@
     <div class="container" style="max-width:820px;">
       <h1 style="font-size:2.2rem; margin-bottom:12px;">Serunya Liburan Tanpa Antre di WahanaCeria!</h1>
       <p style="opacity:0.92; margin-bottom:24px; font-size:1.05rem;">Booking tiket jauh-jauh hari lintas bulan &amp; tahun, bayar instan via Payment Gateway, dan langsung pindai E-Tiket QR di gerbang masuk.</p>
-      <a href="#tiket" class="btn btn-primary" style="padding:12px 26px; font-size:1rem;">Pilih Paket Tiket</a>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <a href="#tiket" class="btn btn-primary" style="padding:12px 26px; font-size:1rem;">Pilih Paket Tiket</a>
+        <a href="#wahana" class="btn btn-outline" style="padding:12px 26px; font-size:1rem; background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.4);">Lihat Daftar Wahana</a>
+      </div>
 
       <div id="weatherBox" style="margin-top:26px; display:inline-block; background:rgba(255,255,255,0.14); padding:10px 18px; border-radius:999px; font-size:0.9rem;">
         Memuat info cuaca area wahana...
@@ -25,7 +28,15 @@
     </div>
   </section>
 
-  <div class="container" id="tiket" style="padding-top:36px;">
+  <!-- Bagian Informasi & Daftar Wahana (Sesuai Proposal) -->
+  <div class="container" id="wahana" style="padding-top:40px;">
+    <h2 class="section-title">Informasi &amp; Daftar Wahana</h2>
+    <p class="section-sub">Kenali deskripsi wahana, ketentuan tinggi badan, dan jam operasional sebelum berkunjung.</p>
+
+    <div class="grid" id="wahanaGrid"></div>
+  </div>
+
+  <div class="container" id="tiket" style="padding-top:40px;">
     <h2 class="section-title">Paket Tiket WahanaCeria</h2>
     <p class="section-sub">Pilih paket tiket sesuai rencana liburanmu. Mendukung pemesanan jauh-jauh hari hingga tahun depan.</p>
 
@@ -116,6 +127,74 @@
     const user = JSON.parse(localStorage.getItem('user') || 'null');
     const formatRp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
+    const daftarWahana = [
+      {
+        nama: 'Halilintar Coaster',
+        deskripsi: 'Roller coaster berkecepatan tinggi dengan dua lintasan putaran vertikal (loop) yang memacu adrenalin.',
+        foto: 'https://images.unsplash.com/photo-1513889961551-628c1e5e2ee9?auto=format&fit=crop&w=800&q=80',
+        tinggiBadan: 'Minimal 135 cm',
+        jamOperasional: '09.00 – 17.00 WIB'
+      },
+      {
+        nama: 'Bianglala Ceria',
+        deskripsi: 'Kincir raksasa setinggi 45 meter dengan kabin nyaman untuk menikmati panorama seluruh area taman bermain.',
+        foto: 'https://images.unsplash.com/photo-1536768139911-e290a59011e4?auto=format&fit=crop&w=800&q=80',
+        tinggiBadan: 'Minimal 100 cm (< 120 cm didampingi)',
+        jamOperasional: '09.00 – 20.00 WIB'
+      },
+      {
+        nama: 'Arung Jeram Nusantara',
+        deskripsi: 'Petualangan perahu karet menyusuri arus sungai buatan sepanjang 600 meter dengan jeram air menyegarkan.',
+        foto: 'https://images.unsplash.com/photo-1530866495561-507c9faab2ed?auto=format&fit=crop&w=800&q=80',
+        tinggiBadan: 'Minimal 115 cm',
+        jamOperasional: '09.30 – 16.30 WIB'
+      },
+      {
+        nama: 'Komidi Putar Klasik',
+        deskripsi: 'Wahana keluarga ramah anak dengan iringan musik ceria dan dekorasi lampu klasik penuh warna.',
+        foto: 'https://images.unsplash.com/photo-1560713781-d00f6c18f388?auto=format&fit=crop&w=800&q=80',
+        tinggiBadan: 'Semua umur (< 90 cm didampingi)',
+        jamOperasional: '09.00 – 19.00 WIB'
+      },
+      {
+        nama: 'Menara Terjun Bebas',
+        deskripsi: 'Menara pelontar vertikal setinggi 35 meter dengan sensasi jatuh bebas dalam hitungan detik dari puncak.',
+        foto: 'https://images.unsplash.com/photo-1505832018823-50331d70d237?auto=format&fit=crop&w=800&q=80',
+        tinggiBadan: 'Minimal 140 cm',
+        jamOperasional: '10.00 – 17.00 WIB'
+      },
+      {
+        nama: 'Rumah Hantu Misteri',
+        deskripsi: 'Lorong interaktif gelap bertema legenda lokal dengan efek suara 3D dan kejutan visual di setiap tikungan.',
+        foto: 'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=80',
+        tinggiBadan: 'Minimal 125 cm',
+        jamOperasional: '11.00 – 20.00 WIB'
+      }
+    ];
+
+    function renderWahana() {
+      const grid = document.getElementById('wahanaGrid');
+      if (!grid) return;
+      grid.innerHTML = daftarWahana.map(w => `
+        <div class="card" style="padding:0; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <img src="${w.foto}" alt="${w.nama}" style="width:100%; height:180px; object-fit:cover; display:block;">
+            <div style="padding:18px 18px 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <h3 style="color:var(--navy); margin:0;">${w.nama}</h3>
+                <span style="font-size:0.75rem; font-weight:700; padding:3px 10px; border-radius:999px; background:#dcfce7; color:#15803d; white-space:nowrap;">Buka</span>
+              </div>
+              <p style="color:var(--muted); font-size:0.92rem; margin:0;">${w.deskripsi}</p>
+            </div>
+          </div>
+          <div style="padding:12px 18px 18px; border-top:1px solid var(--border); margin-top:12px; font-size:0.86rem; color:var(--navy); display:flex; flex-direction:column; gap:4px;">
+            <div><strong>Tinggi Badan:</strong> <span style="color:var(--muted);">${w.tinggiBadan}</span></div>
+            <div><strong>Jam Operasional:</strong> <span style="color:var(--muted);">${w.jamOperasional}</span></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
     function formatTanggalLengkap(dateStr) {
       if (!dateStr) return '';
       const [y, m, d] = dateStr.split('-').map(Number);
@@ -138,6 +217,7 @@
       const nav = document.getElementById('navLinks');
       if (!token || !user) {
         nav.innerHTML = `
+          <a href="#wahana">Daftar Wahana</a>
           <a href="#tiket">Paket Tiket</a>
           <a href="/staff-login.html" style="color:var(--muted); font-size:0.9rem;">Portal Staff</a>
           <a href="/login.html" class="btn btn-primary">Masuk / Daftar Pengunjung</a>
@@ -157,6 +237,7 @@
         `;
       } else {
         nav.innerHTML = `
+          <a href="#wahana">Daftar Wahana</a>
           <a href="#tiket">Paket Tiket</a>
           <a href="/tiket-saya.html"><strong>Tiket Saya</strong></a>
           <span style="font-size:0.9rem; color:var(--muted);">Halo, <strong>${user.nama}</strong></span>
@@ -335,6 +416,7 @@
     });
 
     renderNav();
+    renderWahana();
     initMidtrans();
     loadWeather();
     loadTickets();
